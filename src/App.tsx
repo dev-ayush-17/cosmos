@@ -6,6 +6,7 @@ import {
 } from './data/portfolio';
 import { HudHeader } from './ui/HudHeader';
 import { FlightLogSection } from './ui/FlightLogSection';
+import { HowIWorkSection } from './ui/HowIWorkSection';
 import { NebulaQuickList } from './ui/NebulaQuickList';
 import { NebulaStage } from './ui/NebulaStage';
 import { ScanReport } from './ui/ScanReport';
@@ -224,6 +225,9 @@ export default function App() {
             quickView={quickView}
             onInspectProject={handleInspectProject}
           />
+
+          {/* How I work — SVG/CSS orbital workflow (Build. Break. Ship.) */}
+          <HowIWorkSection quickView={quickView} />
 
           {/* Flight Log — helical trajectory with Quinjet-style spacecraft and unique worlds */}
           <FlightLogSection quickView={quickView} />

@@ -258,6 +258,65 @@
 .zero-g-c { animation: zero-g-c 10.6s ease-in-out infinite; }
 .zero-g-d { animation: zero-g-d 9.1s ease-in-out infinite; }
 
+/* How I Work — subtle non-flashing orbital fault & repair cues */
+@keyframes orbit-break-shift {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  20% {
+    transform: translate3d(2.5px, -0.5px, 0);
+    opacity: 0.72;
+  }
+  45% {
+    transform: translate3d(-2px, 1px, 0);
+    opacity: 0.48;
+  }
+  75% {
+    transform: translate3d(1px, -0.5px, 0);
+    opacity: 0.56;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.34;
+  }
+}
+
+.orbit-break-echo {
+  animation: orbit-break-shift 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes orbit-repair-sweep {
+  from {
+    stroke-dashoffset: 100;
+    opacity: 0.35;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.orbit-repair-sweep {
+  stroke-dasharray: 100;
+  animation: orbit-repair-sweep 760ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes how-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.how-panel-in {
+  animation: how-panel-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -270,7 +329,10 @@
   .zero-g-a,
   .zero-g-b,
   .zero-g-c,
-  .zero-g-d {
+  .zero-g-d,
+  .orbit-break-echo,
+  .orbit-repair-sweep,
+  .how-panel-in {
     animation: none;
     opacity: 1;
     transform: none;

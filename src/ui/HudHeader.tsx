@@ -7,6 +7,7 @@ const NAV_ITEMS = [
   { href: '#about', label: 'About' },
   { href: '#nebula', label: 'Nebula' },
   { href: '#skills', label: 'Skills' },
+  { href: '#how-i-work', label: 'How I work' },
   { href: '#flight-log', label: 'Flight Log' },
   { href: '#contact', label: 'Contact' },
 ];
