@@ -144,15 +144,15 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
   }
 
   // Evaluate luminous, silky Gargantua plasma rings at exact equatorial plane crossing
-  vec4 sampleDiskPlane(vec3 hit, vec3 rd, int crossingCount, float time) {
+  vec4 sampleDiskPlane(vec3 hit, vec3 rd, int crossingCount, float time, float lowerScale) {
     float r = length(hit.xz);
     if (r < DISK_INNER || r > DISK_OUTER) return vec4(0.0);
 
     float rNorm = (r - DISK_INNER) / (DISK_OUTER - DISK_INNER);
 
-    // Smooth bright inner ISCO rim fading like silky stardust into pure black
-    float innerEdge = smoothstep(0.0, 0.055, rNorm);
-    float outerEdge = pow(max(1.0 - rNorm, 0.0), 1.85);
+    // Silky feathered inner & outer edges so the front disk never cuts a hard step across the lower arch
+    float innerEdge = smoothstep(0.0, 0.12, rNorm);
+    float outerEdge = pow(max(1.0 - rNorm, 0.0), 1.95);
     float profile = innerEdge * outerEdge;
 
     // Differential Keplerian orbital shear
@@ -190,12 +190,12 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
     float blueShift = smoothstep(0.20, 0.92, cosTheta) * (1.0 - smoothstep(0.0, 0.36, rNorm));
     col = mix(col, coolEdge * 1.28, blueShift * 0.32);
 
-    // Smoothly blend outer disk edge and keep secondary arch brightness harmonious
+    // Smoothly blend outer disk edge and let the lower arch naturally soften/tuck with cursor pitch
     float iscoRing = exp(-rNorm * 10.5) * 2.15;
-    float orderBoost = crossingCount == 0 ? 1.05 : (crossingCount == 1 ? 1.02 : 0.78);
+    float orderBoost = crossingCount == 0 ? 1.05 : (crossingCount == 1 ? 1.02 * lowerScale : 0.78 * lowerScale);
 
     // Rich continuous plasma ribbon opacity (seamless transitions at every crossing)
-    float alpha = clamp(profile * mix(0.42, 0.88, filaments) * 0.78, 0.0, 0.78);
+    float alpha = clamp(profile * mix(0.42, 0.88, filaments) * 0.78 * (crossingCount == 0 ? 1.0 : lowerScale), 0.0, 0.78);
     vec3 emission = col * profile * filaments * doppler * (1.0 + iscoRing) * orderBoost * 1.62;
 
     return vec4(emission, alpha);
@@ -295,7 +295,10 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
       if (((prevY > 0.0 && pos.y <= 0.0) || (prevY < 0.0 && pos.y >= 0.0)) && abs(prevY - pos.y) > 1e-6 && crossings < 3) {
         float tHit = clamp(prevY / (prevY - pos.y), 0.0, 1.0);
         vec3 hit = mix(prevPos, pos, tHit);
-        vec4 disk = sampleDiskPlane(hit, dir, crossings, time);
+        // Smoothly tuck & soften the lower gravitationally lensed arch as cursor tilts higher
+        float isLowerRay = 1.0 - smoothstep(-0.06, 0.02, uv.y);
+        float lowerScale = mix(1.0, 1.0 - smoothstep(0.14, 0.56, pitch), isLowerRay);
+        vec4 disk = sampleDiskPlane(hit, dir, crossings, time, lowerScale);
         if (disk.a > 0.001) {
           accum += disk.rgb * transmittance;
           transmittance *= (1.0 - disk.a);
