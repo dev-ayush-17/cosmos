@@ -13,7 +13,6 @@
 
 @layer base {
   html {
-    scroll-behavior: smooth;
     background-color: var(--color-void);
     color: var(--color-starlight);
     font-family: var(--font-sans);

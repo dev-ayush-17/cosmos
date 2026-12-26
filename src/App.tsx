@@ -8,6 +8,7 @@ import {
 } from './data/portfolio';
 import { HudHeader } from './ui/HudHeader';
 import { ProjectModal } from './ui/ProjectModal';
+import { SmoothScroll } from './ui/SmoothScroll';
 
 const BlackHoleHero = lazy(() => import('./scene/BlackHoleHero'));
 
@@ -33,6 +34,7 @@ export default function App() {
 
   return (
     <div id="top" className="min-h-screen bg-black text-[#F0EEE9]">
+      <SmoothScroll paused={selectedProject !== null} />
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:bg-[#7DD3D8] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-black"
