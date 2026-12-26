@@ -215,6 +215,20 @@
   transform: translateX(120%);
 }
 
+@keyframes transmission-drift {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.transmission-drift {
+  animation: transmission-drift 5.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -222,7 +236,8 @@
   .scan-line-reveal,
   .skill-scatter-card,
   .skill-bubble,
-  .astral-ring-spin {
+  .astral-ring-spin,
+  .transmission-drift {
     animation: none;
     opacity: 1;
     transform: none;

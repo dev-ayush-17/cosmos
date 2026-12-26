@@ -2,7 +2,6 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import {
   PROFILE,
   PROJECTS,
-  SOCIAL_LINKS,
   type Project,
 } from './data/portfolio';
 import { HudHeader } from './ui/HudHeader';
@@ -12,6 +11,7 @@ import { NebulaStage } from './ui/NebulaStage';
 import { ScanReport } from './ui/ScanReport';
 import { SmoothScroll } from './ui/SmoothScroll';
 import { SolarSystemSection } from './ui/SolarSystemSection';
+import { TransmissionSection } from './ui/TransmissionSection';
 
 const BlackHoleHero = lazy(() => import('./scene/BlackHoleHero'));
 const NebulaScene = lazy(() => import('./scene/NebulaScene'));
@@ -225,50 +225,11 @@ export default function App() {
             onInspectProject={handleInspectProject}
           />
 
-          {/* Flight Log — helical trajectory with Voyager-style probe and waypoints */}
+          {/* Flight Log — helical trajectory with Quinjet-style spacecraft and unique worlds */}
           <FlightLogSection quickView={quickView} />
 
-          <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            {/* Contact */}
-            <section
-              id="contact"
-              className="border-t border-[#F0EEE9]/12 py-24 sm:py-32"
-              aria-labelledby="contact-heading"
-            >
-              <h2
-                id="contact-heading"
-                className="text-sm font-medium text-[#9CA3AF]"
-              >
-                Contact
-              </h2>
-              <p className="mt-4 max-w-[44ch] text-2xl font-medium tracking-tight text-[#F0EEE9] sm:text-4xl">
-                Let us build something thoughtful together.
-              </p>
-
-              <div className="mt-10 flex flex-col items-start gap-5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-8">
-                <a
-                  href={`mailto:${PROFILE.email}`}
-                  className="font-display border-b border-[#7DD3D8] pb-1 text-lg text-[#7DD3D8] transition-colors hover:border-[#D4A574] hover:text-[#D4A574]"
-                >
-                  {PROFILE.email}
-                </a>
-
-                <div className="flex items-center gap-6">
-                  {SOCIAL_LINKS.map((link) => (
-                    <a
-                      key={link.label}
-                      href={link.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-sm text-[#9CA3AF] transition-colors hover:text-[#F0EEE9]"
-                    >
-                      {link.label}
-                    </a>
-                  ))}
-                </div>
-              </div>
-            </section>
-          </div>
+          {/* Transmission — interactive particle message, glass profile bubbles & Web3Forms contact */}
+          <TransmissionSection />
         </main>
 
         <footer className="border-t border-[#F0EEE9]/10 py-8">
