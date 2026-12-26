@@ -317,6 +317,93 @@
   animation: how-panel-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Mission Control — rocket liftoff & launch pad choreography */
+@keyframes mc-rocket-liftoff {
+  0% {
+    transform: translateY(0px);
+  }
+  12% {
+    transform: translateY(-2px);
+  }
+  24% {
+    transform: translateY(-10px);
+  }
+  45% {
+    transform: translateY(-56px);
+  }
+  100% {
+    transform: translateY(-340px);
+  }
+}
+
+.mc-rocket-launch {
+  animation: mc-rocket-liftoff 2600ms cubic-bezier(0.45, 0.02, 0.9, 0.55) forwards;
+}
+
+@keyframes mc-plume-flicker {
+  0%,
+  100% {
+    transform: scaleY(0.92);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scaleY(1.12);
+    opacity: 1;
+  }
+}
+
+.mc-plume {
+  transform-origin: center top;
+  transform-box: fill-box;
+  animation: mc-plume-flicker 110ms ease-in-out infinite;
+}
+
+@keyframes mc-smoke-expand {
+  0% {
+    transform: translateX(0) scale(0.4);
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateX(var(--smoke-dx, 26px)) scale(1.65);
+    opacity: 0;
+  }
+}
+
+.mc-smoke {
+  transform-origin: center center;
+  transform-box: fill-box;
+  animation: mc-smoke-expand 1600ms ease-out forwards;
+}
+
+@keyframes mc-alarm-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.78;
+  }
+}
+
+.mc-alarm-glow {
+  animation: mc-alarm-pulse 1800ms ease-in-out infinite;
+}
+
+@keyframes mc-log-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.mc-log-line {
+  animation: mc-log-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -332,7 +419,12 @@
   .zero-g-d,
   .orbit-break-echo,
   .orbit-repair-sweep,
-  .how-panel-in {
+  .how-panel-in,
+  .mc-rocket-launch,
+  .mc-plume,
+  .mc-smoke,
+  .mc-alarm-glow,
+  .mc-log-line {
     animation: none;
     opacity: 1;
     transform: none;
