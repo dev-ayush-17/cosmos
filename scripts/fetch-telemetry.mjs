@@ -223,33 +223,50 @@ async function fetchLatestTransmissions(username, repos) {
   return allCommits.slice(0, 5);
 }
 
-async function fetchLanguageMix(username, activeSystems) {
-  const totals = new Map();
+async function fetchLanguageMix(username, repos) {
+  const targetRepos = repos.filter(
+    (repo) =>
+      repo &&
+      !repo.fork &&
+      !repo.private &&
+      !HIDDEN_REPOS_ENV.includes(String(repo.name || '').toLowerCase()),
+  );
 
-  for (const repo of activeSystems) {
-    const url = `${API_BASE}/repos/${encodeURIComponent(
-      username,
-    )}/${encodeURIComponent(repo.name)}/languages`;
-    try {
-      const langs = await fetchJson(url, { headers: buildHeaders() });
-      if (!langs || typeof langs !== 'object') continue;
-      for (const [language, bytes] of Object.entries(langs)) {
-        if (typeof bytes !== 'number' || bytes <= 0) continue;
-        totals.set(language, (totals.get(language) || 0) + bytes);
-      }
-    } catch (err) {
-      console.warn(
-        `[telemetry] Skipping languages for ${repo.name}: ${err.message}`,
-      );
-    }
+  const totals = new Map();
+  let scannedCount = 0;
+
+  // Fetch in small parallel batches to stay fast and polite to GitHub rate limits
+  const batchSize = 6;
+  for (let i = 0; i < targetRepos.length; i += batchSize) {
+    const batch = targetRepos.slice(i, i + batchSize);
+    await Promise.all(
+      batch.map(async (repo) => {
+        const url = `${API_BASE}/repos/${encodeURIComponent(
+          username,
+        )}/${encodeURIComponent(repo.name)}/languages`;
+        try {
+          const langs = await fetchJson(url, { headers: buildHeaders() });
+          if (!langs || typeof langs !== 'object') return;
+          scannedCount += 1;
+          for (const [language, bytes] of Object.entries(langs)) {
+            if (typeof bytes !== 'number' || bytes <= 0) continue;
+            totals.set(language, (totals.get(language) || 0) + bytes);
+          }
+        } catch (err) {
+          console.warn(
+            `[telemetry] Skipping languages for ${repo.name}: ${err.message}`,
+          );
+        }
+      }),
+    );
   }
 
   const grandTotal = [...totals.values()].reduce((sum, n) => sum + n, 0);
-  if (grandTotal <= 0) return [];
+  if (grandTotal <= 0) return { items: [], repoCount: scannedCount };
 
   const sorted = [...totals.entries()].sort((a, b) => b[1] - a[1]);
-  const top = sorted.slice(0, 5);
-  const restBytes = sorted.slice(5).reduce((sum, [, bytes]) => sum + bytes, 0);
+  const top = sorted.slice(0, 6);
+  const restBytes = sorted.slice(6).reduce((sum, [, bytes]) => sum + bytes, 0);
 
   const items = top.map(([name, bytes]) => ({
     name,
@@ -264,7 +281,7 @@ async function fetchLanguageMix(username, activeSystems) {
     }
   }
 
-  return items;
+  return { items, repoCount: scannedCount };
 }
 
 async function fetchContributionSignal(username) {
@@ -346,18 +363,96 @@ async function fetchContributionSignal(username) {
 
 async function main() {
   const existing = await readExistingTelemetry();
+  const forceRefresh = process.argv.includes('--force');
+
+  // Avoid burning unauthenticated GitHub rate limits (60 req/hr) during repeated local builds
+  if (
+    !GITHUB_TOKEN &&
+    !forceRefresh &&
+    existing &&
+    existing.username === GITHUB_USERNAME &&
+    existing.languageRepoCount > 0 &&
+    Date.now() - Date.parse(existing.syncedAt) < 15 * 60 * 1000
+  ) {
+    console.log(
+      `[telemetry] Using recent cached telemetry.json for ${GITHUB_USERNAME} (no GITHUB_TOKEN; pass --force to refetch).`,
+    );
+    return;
+  }
 
   try {
     const repos = await fetchAllPublicRepos(GITHUB_USERNAME);
     const activeSystems = selectActiveSystems(repos);
-    const [transmissions, languages, signal] = await Promise.all([
+    const [transmissions, languageResult, signal] = await Promise.all([
       fetchLatestTransmissions(GITHUB_USERNAME, repos),
-      fetchLanguageMix(GITHUB_USERNAME, activeSystems),
+      fetchLanguageMix(GITHUB_USERNAME, repos),
       fetchContributionSignal(GITHUB_USERNAME).catch((err) => {
         console.warn(`[telemetry] Signal line unavailable: ${err.message}`);
         return null;
       }),
     ]);
+
+    const nonForkCount = repos.filter((r) => r && !r.fork && !r.private).length;
+    const languagesComplete = languageResult.repoCount >= Math.max(1, nonForkCount * 0.6);
+
+    // If unauthenticated rate limits truncated /languages, fall back to repo.language weighted by repo.size
+    let languages = languageResult.items;
+    let languageRepoCount = languageResult.repoCount;
+
+    if (!languagesComplete) {
+      if (
+        existing &&
+        existing.username === GITHUB_USERNAME &&
+        Array.isArray(existing.languages) &&
+        existing.languages.length > 0 &&
+        (existing.languageRepoCount || 0) > languageResult.repoCount
+      ) {
+        languages = existing.languages;
+        languageRepoCount = existing.languageRepoCount;
+        console.warn(
+          `[telemetry] /languages rate-limited (${languageResult.repoCount}/${nonForkCount}); keeping broader cached breakdown (${languageRepoCount} repos).`,
+        );
+      } else {
+        // Zero-API-call fallback using primary repo.language weighted by repo.size across all repos
+        const fallbackTotals = new Map();
+        let fallbackCount = 0;
+        for (const repo of repos) {
+          if (!repo || repo.fork || repo.private || !repo.language) continue;
+          if (HIDDEN_REPOS_ENV.includes(String(repo.name || '').toLowerCase())) continue;
+          const weight = Math.max(1, Number(repo.size) || 1) * 1024;
+          fallbackTotals.set(repo.language, (fallbackTotals.get(repo.language) || 0) + weight);
+          fallbackCount += 1;
+        }
+        const totalWeight = [...fallbackTotals.values()].reduce((s, n) => s + n, 0);
+        if (totalWeight > 0) {
+          const sorted = [...fallbackTotals.entries()].sort((a, b) => b[1] - a[1]);
+          const top = sorted.slice(0, 6);
+          const rest = sorted.slice(6).reduce((s, [, b]) => s + b, 0);
+          languages = top.map(([name, bytes]) => ({
+            name,
+            bytes,
+            percent: Number(((bytes / totalWeight) * 100).toFixed(1)),
+          }));
+          if (rest > 0) {
+            const restPct = Number(((rest / totalWeight) * 100).toFixed(1));
+            if (restPct > 0) languages.push({ name: 'Other', bytes: rest, percent: restPct });
+          }
+          languageRepoCount = fallbackCount;
+          console.warn(
+            `[telemetry] /languages partially rate-limited (${languageResult.repoCount}/${nonForkCount}); used primary language weights across ${fallbackCount} repos.`,
+          );
+        }
+      }
+    }
+
+    const resolvedTransmissions =
+      transmissions.length > 0
+        ? transmissions
+        : existing &&
+            existing.username === GITHUB_USERNAME &&
+            Array.isArray(existing.transmissions)
+          ? existing.transmissions
+          : [];
 
     const resolvedSignal =
       signal ??
@@ -390,9 +485,10 @@ async function main() {
       username: GITHUB_USERNAME,
       syncedAt: new Date().toISOString(),
       signal: resolvedSignal,
-      transmissions,
+      transmissions: resolvedTransmissions,
       activeSystems,
       languages,
+      languageRepoCount,
     };
 
     await mkdir(dirname(OUTPUT_PATH), { recursive: true });

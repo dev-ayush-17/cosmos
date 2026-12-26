@@ -42,4 +42,5 @@ export interface TelemetryData {
   transmissions: TelemetryCommit[];
   activeSystems: TelemetryRepo[];
   languages: TelemetryLanguage[];
+  languageRepoCount?: number;
 }

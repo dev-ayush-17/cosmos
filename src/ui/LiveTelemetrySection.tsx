@@ -6,33 +6,39 @@ import type {
 } from '../data/telemetry';
 
 /**
- * Bright, authentic per-language colors (official ecosystem hues tuned for dark canvas).
+ * Balanced palette — refined bright accents paired with muted tones
+ * to harmonize with the rest of the portfolio (obsidian, aurora teal, solar ochre, sage).
  */
+const SAGE = '#6FB892';
+const TEAL = '#6AB8C2';
+const OCHRE = '#CFA06E';
+
 const LANGUAGE_COLOR_MAP: Record<string, string> = {
-  'Jupyter Notebook': '#FF6B2B',
-  Python: '#FFD43B',
-  TypeScript: '#38BDF8',
-  JavaScript: '#FACC15',
-  CSS: '#C084FC',
-  HTML: '#FB7185',
-  Shell: '#4ADE80',
-  Dockerfile: '#22D3EE',
-  SQL: '#60A5FA',
-  Go: '#2DD4BF',
-  Rust: '#F97316',
-  C: '#94A3B8',
-  'C++': '#F472B6',
-  Java: '#F59E0B',
-  Other: '#34D399',
+  TypeScript: '#68B4CE',      // Calm cyan-teal
+  JavaScript: '#CDBA74',      // Warm muted gold
+  Python: '#CFA06E',          // Solar ochre
+  'Jupyter Notebook': '#C47B5E', // Muted terracotta
+  CSS: '#9B89C0',             // Dusty violet
+  HTML: '#C47C82',            // Muted rose
+  Java: '#B8926A',            // Warm bronze
+  Dart: '#6FA3B8',            // Slate aqua
+  Go: '#6EB5A8',              // Seafoam sage
+  Rust: '#BF7A5A',            // Aged copper
+  Shell: '#74AF8A',           // Muted green
+  Dockerfile: '#6C98B8',      // Steel blue
+  C: '#8B95A5',               // Titanium
+  'C++': '#A882A4',           // Dusty plum
+  Other: '#68707D',           // Neutral graphite
 };
 
 const FALLBACK_COLORS = [
-  '#FF6B2B',
-  '#FFD43B',
-  '#38BDF8',
-  '#C084FC',
-  '#34D399',
-  '#FB7185',
+  '#68B4CE',
+  '#CFA06E',
+  '#C47B5E',
+  '#CDBA74',
+  '#9B89C0',
+  '#74AF8A',
+  '#68707D',
 ];
 
 function getLanguageColor(name: string, index: number): string {
@@ -120,6 +126,19 @@ function getHostname(url: string): string {
   }
 }
 
+/** 0..5 activity freshness score derived from real push age */
+function getFreshnessTicks(iso: string, referenceIso: string): number {
+  const target = Date.parse(iso);
+  const ref = Date.parse(referenceIso);
+  if (Number.isNaN(target) || Number.isNaN(ref)) return 1;
+  const days = Math.max(0, (ref - target) / (1000 * 60 * 60 * 24));
+  if (days <= 14) return 5;
+  if (days <= 45) return 4;
+  if (days <= 90) return 3;
+  if (days <= 180) return 2;
+  return 1;
+}
+
 interface SignalPoint {
   date: string;
   count: number;
@@ -157,7 +176,7 @@ function sliceLastMonths(
 }
 
 /**
- * Live developer heartbeat — ECG oscilloscope waveform showing ongoing build activity.
+ * Refined ECG heartbeat monitor in calm sage phosphor.
  */
 function HeartbeatMonitor({
   lastActivityIso,
@@ -174,21 +193,25 @@ function HeartbeatMonitor({
     : null;
 
   return (
-    <div className="flex items-center gap-4 border border-[#F0EEE9]/12 bg-[#0A0C0F] px-4 py-2.5">
+    <div className="flex items-center gap-4 border border-[#F0EEE9]/10 bg-[#080A0D] px-4 py-2.5">
       <div className="flex items-center gap-2.5">
-        <span className="relative flex h-2.5 w-2.5 shrink-0">
+        <span className="relative flex h-2 w-2 shrink-0">
           <span
             aria-hidden="true"
-            className="telemetry-live-ping absolute inline-flex h-full w-full rounded-full bg-[#4ADE80]"
+            className="telemetry-live-ping absolute inline-flex h-full w-full rounded-full"
+            style={{ backgroundColor: SAGE }}
           />
-          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#4ADE80]" />
+          <span
+            className="relative inline-flex h-2 w-2 rounded-full"
+            style={{ backgroundColor: SAGE }}
+          />
         </span>
         <div className="leading-tight">
-          <p className="text-xs font-medium text-[#F0EEE9]">
+          <p className="text-xs font-medium text-[#E6E4DF]">
             Building in workshop
           </p>
           {lastAge && (
-            <p className="font-mono text-[11px] text-[#8A94A3]">
+            <p className="font-mono text-[11px] text-[#787F8C]">
               last push {lastAge}
             </p>
           )}
@@ -197,35 +220,25 @@ function HeartbeatMonitor({
 
       <svg
         viewBox="0 0 240 42"
-        className="h-8 w-28 shrink-0 overflow-visible sm:w-36"
+        className="h-7 w-24 shrink-0 overflow-visible sm:w-32"
         role="img"
         aria-label="Heartbeat pulse indicating active development"
       >
-        <defs>
-          <filter id="ecg-glow" x="-20%" y="-40%" width="140%" height="180%">
-            <feGaussianBlur stdDeviation="1.8" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
         <path
           d={ecgPath}
           fill="none"
-          stroke="rgba(74, 222, 128, 0.2)"
-          strokeWidth="1.4"
+          stroke="rgba(111, 184, 146, 0.2)"
+          strokeWidth="1.25"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
         <path
           d={ecgPath}
           fill="none"
-          stroke="#4ADE80"
-          strokeWidth="2"
+          stroke={SAGE}
+          strokeWidth="1.75"
           strokeLinecap="round"
           strokeLinejoin="round"
-          filter="url(#ecg-glow)"
           className="telemetry-ecg-trace"
         />
       </svg>
@@ -242,7 +255,7 @@ interface StripChartProps {
   viewBoxHeight: number;
 }
 
-/** GraphQL contribution signal line (rendered only when GITHUB_TOKEN provides real data) */
+/** GraphQL contribution signal line (shown automatically once GITHUB_TOKEN is set in Vercel) */
 function SignalStripChart({
   points,
   total,
@@ -299,22 +312,22 @@ function SignalStripChart({
   const last = coords[coords.length - 1];
 
   return (
-    <div className="mb-10 border border-[#F0EEE9]/10 bg-[#0A0C0F] p-5 sm:p-7">
+    <div className="mb-8 border border-[#F0EEE9]/10 bg-[#080A0D] p-5 sm:p-7">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-4">
         <div className="flex items-baseline gap-3">
-          <span className="font-display text-2xl font-medium text-[#F0EEE9] tabular-nums sm:text-3xl">
+          <span className="font-display text-2xl font-medium text-[#E6E4DF] tabular-nums sm:text-3xl">
             {total.toLocaleString()}
           </span>
-          <span className="text-sm text-[#8A94A3]">
+          <span className="text-sm text-[#787F8C]">
             contributions ({windowLabel})
           </span>
         </div>
         <p className="font-mono text-xs tabular-nums">
-          <span className="text-[#8A94A3]">
+          <span className="text-[#787F8C]">
             {formatDateFull(inspected.date)}{' '}
           </span>
-          <span className="text-[#F59E0B]">
-            {inspected.count} {inspected.count === 1 ? 'commit' : 'commits'}
+          <span style={{ color: OCHRE }}>
+            {inspected.count} {inspected.count === 1 ? 'hit' : 'hits'}
           </span>
         </p>
       </div>
@@ -329,8 +342,8 @@ function SignalStripChart({
       >
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.26" />
-            <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
+            <stop offset="0%" stopColor={TEAL} stopOpacity="0.22" />
+            <stop offset="100%" stopColor={TEAL} stopOpacity="0" />
           </linearGradient>
         </defs>
 
@@ -351,7 +364,7 @@ function SignalStripChart({
           x={padLeft - 8}
           y={padTop + 3.5}
           textAnchor="end"
-          fill="#6E7681"
+          fill="#68707D"
           fontSize="10"
           fontFamily="ui-monospace, SFMono-Regular, monospace"
         >
@@ -361,7 +374,7 @@ function SignalStripChart({
           x={padLeft - 8}
           y={baselineY + 3.5}
           textAnchor="end"
-          fill="#6E7681"
+          fill="#68707D"
           fontSize="10"
           fontFamily="ui-monospace, SFMono-Regular, monospace"
         >
@@ -372,8 +385,8 @@ function SignalStripChart({
         <path
           d={linePath}
           fill="none"
-          stroke="#38BDF8"
-          strokeWidth="1.85"
+          stroke={TEAL}
+          strokeWidth="1.7"
           strokeLinejoin="round"
           strokeLinecap="round"
         />
@@ -388,7 +401,7 @@ function SignalStripChart({
               stroke="rgba(240, 238, 233, 0.25)"
               strokeWidth="1"
             />
-            <circle cx={inspected.x} cy={inspected.y} r="4" fill="#F0EEE9" />
+            <circle cx={inspected.x} cy={inspected.y} r="3.6" fill="#E6E4DF" />
           </>
         )}
 
@@ -397,19 +410,164 @@ function SignalStripChart({
           cy={last.y}
           r="9"
           fill="none"
-          stroke="#F59E0B"
-          strokeWidth="1.25"
+          stroke={OCHRE}
+          strokeWidth="1.2"
           className="telemetry-pulse-ring"
         />
-        <circle cx={last.x} cy={last.y} r="3.4" fill="#F59E0B" />
+        <circle cx={last.x} cy={last.y} r="3.2" fill={OCHRE} />
       </svg>
 
-      <div className="mt-2 flex items-center justify-between pl-9 font-mono text-[11px] text-[#6E7681]">
+      <div className="mt-2 flex items-center justify-between pl-9 font-mono text-[11px] text-[#68707D]">
         <span>{formatDateShort(coords[0].date)}</span>
         {coords.length > 4 && (
           <span>{formatDateShort(coords[Math.floor(coords.length / 2)].date)}</span>
         )}
-        <span className="text-[#F59E0B]">{formatDateShort(last.date)}</span>
+        <span style={{ color: OCHRE }}>{formatDateShort(last.date)}</span>
+      </div>
+    </div>
+  );
+}
+
+/** Precision SVG Radial Ring Chart for overall language distribution */
+function LanguageRadialChart({
+  languages,
+  totalBytes,
+  repoCount,
+  hoveredLang,
+  onHover,
+}: {
+  languages: TelemetryData['languages'];
+  totalBytes: number;
+  repoCount: number;
+  hoveredLang: string | null;
+  onHover: (name: string | null) => void;
+}) {
+  const size = 240;
+  const cx = size / 2;
+  const cy = size / 2;
+  const radius = 84;
+  const strokeWidth = 14;
+  const circumference = 2 * Math.PI * radius;
+  const gapPx = languages.length > 1 ? 3.5 : 0;
+
+  let cumulativeOffset = 0;
+  const segments = languages.map((lang, idx) => {
+    const rawLen = (lang.percent / 100) * circumference;
+    const drawLen = Math.max(2, rawLen - gapPx);
+    const seg = {
+      ...lang,
+      color: getLanguageColor(lang.name, idx),
+      drawLen,
+      dashOffset: -cumulativeOffset,
+    };
+    cumulativeOffset += rawLen;
+    return seg;
+  });
+
+  const active = hoveredLang
+    ? segments.find((s) => s.name === hoveredLang) ?? null
+    : null;
+
+  return (
+    <div className="relative mx-auto flex h-[240px] w-[240px] items-center justify-center">
+      <svg
+        viewBox={`0 0 ${size} ${size}`}
+        className="h-full w-full -rotate-90 overflow-visible"
+        role="img"
+        aria-label={`Overall language ring chart across ${repoCount} public repositories`}
+      >
+        {/* Outer subtle calibration hairline */}
+        <circle
+          cx={cx}
+          cy={cy}
+          r={radius + 17}
+          fill="none"
+          stroke="rgba(240, 238, 233, 0.08)"
+          strokeWidth="1"
+          strokeDasharray="2 6"
+        />
+
+        {/* Subtle quadrant tick marks */}
+        {[0, 90, 180, 270].map((deg) => {
+          const rad = (deg * Math.PI) / 180;
+          const x1 = cx + Math.cos(rad) * (radius + 13);
+          const y1 = cy + Math.sin(rad) * (radius + 13);
+          const x2 = cx + Math.cos(rad) * (radius + 21);
+          const y2 = cy + Math.sin(rad) * (radius + 21);
+          return (
+            <line
+              key={deg}
+              x1={x1}
+              y1={y1}
+              x2={x2}
+              y2={y2}
+              stroke="rgba(240, 238, 233, 0.22)"
+              strokeWidth="1"
+            />
+          );
+        })}
+
+        {/* Track */}
+        <circle
+          cx={cx}
+          cy={cy}
+          r={radius}
+          fill="none"
+          stroke="rgba(240, 238, 233, 0.06)"
+          strokeWidth={strokeWidth}
+        />
+
+        {/* Arc segments */}
+        {segments.map((seg) => {
+          const isHovered = hoveredLang === seg.name;
+          const isDimmed = hoveredLang !== null && !isHovered;
+          return (
+            <circle
+              key={seg.name}
+              cx={cx}
+              cy={cy}
+              r={radius}
+              fill="none"
+              stroke={seg.color}
+              strokeWidth={isHovered ? strokeWidth + 4 : strokeWidth}
+              strokeDasharray={`${seg.drawLen} ${circumference}`}
+              strokeDashoffset={seg.dashOffset}
+              opacity={isDimmed ? 0.26 : 1}
+              className="cursor-pointer transition-all duration-200"
+              onMouseEnter={() => onHover(seg.name)}
+              onMouseLeave={() => onHover(null)}
+            />
+          );
+        })}
+      </svg>
+
+      {/* Center Readout */}
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
+        {active ? (
+          <>
+            <span
+              className="font-mono text-2xl font-medium tabular-nums"
+              style={{ color: active.color }}
+            >
+              {active.percent}%
+            </span>
+            <span className="mt-1 text-xs font-medium text-[#E6E4DF]">
+              {active.name}
+            </span>
+            <span className="mt-0.5 font-mono text-[11px] text-[#68707D] tabular-nums">
+              {formatBytes(active.bytes)}
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="font-display text-2xl font-medium text-[#E6E4DF] tabular-nums">
+              {formatBytes(totalBytes)}
+            </span>
+            <span className="mt-1 text-xs text-[#787F8C]">
+              {repoCount} public repos
+            </span>
+          </>
+        )}
       </div>
     </div>
   );
@@ -449,13 +607,15 @@ export function LiveTelemetrySection() {
   const quarterPoints = bucketSignalDays(quarterDays, 3);
   const quarterTotal = quarterDays.reduce((sum, d) => sum + d.count, 0);
   const totalBytes = data.languages.reduce((sum, l) => sum + l.bytes, 0);
+  const maxLangBytes = Math.max(1, ...data.languages.map((l) => l.bytes));
+  const repoCount = data.languageRepoCount ?? data.activeSystems.length;
 
   const hasSignal = yearPoints.length > 0;
   const hasTransmissions = data.transmissions.length > 0;
   const hasSystems = data.activeSystems.length > 0;
   const hasLanguages = data.languages.length > 0;
-
-  const latestActivityIso = data.transmissions[0]?.date ?? data.activeSystems[0]?.pushedAt ?? null;
+  const latestActivityIso =
+    data.transmissions[0]?.date ?? data.activeSystems[0]?.pushedAt ?? null;
 
   return (
     <section
@@ -464,7 +624,7 @@ export function LiveTelemetrySection() {
       aria-labelledby="telemetry-heading"
     >
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        {/* Header with live developer heartbeat monitor */}
+        {/* Header with subtle heartbeat monitor */}
         <div className="mb-12 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <h2
@@ -488,12 +648,12 @@ export function LiveTelemetrySection() {
                 href={`https://github.com/${encodeURIComponent(data.username)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-[#F0EEE9] transition-colors hover:text-[#4ADE80]"
+                className="inline-flex items-center gap-1 font-medium text-[#E6E4DF] transition-colors hover:text-[#6AB8C2]"
               >
                 @{data.username}
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
-              <p className="font-mono text-[11px] text-[#6E7681]">
+              <p className="font-mono text-[11px] text-[#68707D]">
                 {formatSyncedClock(data.syncedAt)}
               </p>
             </div>
@@ -508,7 +668,7 @@ export function LiveTelemetrySection() {
                 points={yearPoints}
                 total={data.signal.totalContributions}
                 windowLabel="last 12 months"
-                gradientId="telemetry-ecg-year"
+                gradientId="telemetry-signal-year"
                 viewBoxWidth={960}
                 viewBoxHeight={175}
               />
@@ -518,7 +678,7 @@ export function LiveTelemetrySection() {
                 points={quarterPoints}
                 total={quarterTotal}
                 windowLabel="last 3 months"
-                gradientId="telemetry-ecg-quarter"
+                gradientId="telemetry-signal-quarter"
                 viewBoxWidth={350}
                 viewBoxHeight={150}
               />
@@ -526,28 +686,27 @@ export function LiveTelemetrySection() {
           </>
         )}
 
-        {/* Main Row: Realistic Linux Terminal (left) + Top Repos Active Systems (right) */}
-        <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-          {/* Left: Authentic Linux Terminal for Latest Transmissions */}
+        {/* Main Row: Linux Terminal (left) + Repository Manifest (right) */}
+        <div className="grid gap-6 lg:grid-cols-12 lg:items-stretch">
+          {/* Left: Authentic Linux Terminal */}
           {hasTransmissions && (
             <div
-              className={`overflow-hidden rounded-md border border-[#30363D] bg-[#0D1117] shadow-[0_24px_60px_rgba(0,0,0,0.65)] ${
+              className={`flex flex-col overflow-hidden rounded-md border border-[#2B313B] bg-[#0B0E13] ${
                 hasSystems ? 'lg:col-span-7' : 'lg:col-span-12'
               }`}
             >
-              {/* Linux Terminal Titlebar */}
-              <div className="flex items-center justify-between border-b border-[#21262D] bg-[#161B22] px-3.5 py-2.5">
-                <div className="flex items-center gap-2 font-mono text-[11px] text-[#8B949E]">
-                  <span className="inline-block h-2 w-2 rounded-full bg-[#4ADE80]/80" aria-hidden="true" />
-                  <span className="truncate">
-                    ayush@workshop: ~/telemetry
-                  </span>
+              <div className="flex items-center justify-between border-b border-[#1E232B] bg-[#12161D] px-3.5 py-2.5">
+                <div className="flex items-center gap-2 font-mono text-[11px] text-[#7D8590]">
+                  <span
+                    className="inline-block h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: SAGE }}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">ayush@workshop: ~/telemetry</span>
                 </div>
-
-                {/* Realistic Linux window controls */}
                 <div
                   aria-hidden="true"
-                  className="flex items-center gap-3 text-[#6E7681]"
+                  className="flex items-center gap-3 text-[#5C6370]"
                 >
                   <Minus className="h-3 w-3" />
                   <Square className="h-2.5 w-2.5" />
@@ -555,25 +714,22 @@ export function LiveTelemetrySection() {
                 </div>
               </div>
 
-              {/* Terminal Body */}
-              <div className="p-4 font-mono text-[12px] leading-relaxed sm:p-5 sm:text-[12.5px]">
-                {/* Shell Command */}
+              <div className="flex flex-1 flex-col p-4 font-mono text-[12px] leading-relaxed sm:p-5 sm:text-[12.5px]">
                 <p className="mb-4 break-words">
-                  <span className="font-semibold text-[#4ADE80]">
+                  <span className="font-semibold" style={{ color: SAGE }}>
                     ayush@workshop
                   </span>
-                  <span className="text-[#8B949E]">:</span>
-                  <span className="font-semibold text-[#38BDF8]">
+                  <span className="text-[#7D8590]">:</span>
+                  <span className="font-semibold" style={{ color: TEAL }}>
                     ~/telemetry
                   </span>
-                  <span className="text-[#8B949E]">$ </span>
-                  <span className="text-[#E6EDF3]">
-                    git log --all --no-merges -n {data.transmissions.length} --pretty=short
+                  <span className="text-[#7D8590]">$ </span>
+                  <span className="text-[#D8DCE3]">
+                    git log --all --no-merges -n {data.transmissions.length} --oneline
                   </span>
                 </p>
 
-                {/* Real Commit Output */}
-                <ul className="space-y-3.5">
+                <ul className="space-y-3">
                   {data.transmissions.map((commit) => {
                     const age = formatRelativeAge(commit.date, data.syncedAt);
                     return (
@@ -582,25 +738,22 @@ export function LiveTelemetrySection() {
                           href={commit.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="group block rounded px-2 py-1.5 -mx-2 transition-colors hover:bg-[#161B22]"
+                          className="group -mx-2 block rounded px-2 py-1.5 transition-colors hover:bg-[#141922]"
                         >
                           <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                            <span className="text-[#FACC15]">
-                              {commit.sha}
-                            </span>
-                            <span className="text-[#38BDF8]">
-                              [{commit.repo}]
-                            </span>
-                            <span className="text-[#6E7681]">
+                            <span style={{ color: OCHRE }}>{commit.sha}</span>
+                            <span style={{ color: TEAL }}>[{commit.repo}]</span>
+                            <span className="text-[#5C6370]">
                               {formatDateShort(commit.date)}
                               {age ? ` · ${age}` : ''}
                             </span>
                             <ArrowUpRight
-                              className="ml-auto h-3.5 w-3.5 text-[#6E7681] opacity-0 transition-opacity group-hover:text-[#4ADE80] group-hover:opacity-100"
+                              className="ml-auto h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-100"
+                              style={{ color: SAGE }}
                               aria-hidden="true"
                             />
                           </div>
-                          <p className="mt-0.5 pl-0 text-[#E6EDF3] transition-colors group-hover:text-white sm:pl-2">
+                          <p className="mt-0.5 text-[#D8DCE3] transition-colors group-hover:text-white sm:pl-2">
                             {commit.message}
                           </p>
                         </a>
@@ -609,213 +762,252 @@ export function LiveTelemetrySection() {
                   })}
                 </ul>
 
-                {/* Live Prompt with Blinking Block Cursor */}
-                <p className="mt-5 flex items-center gap-1 border-t border-[#21262D] pt-3.5">
-                  <span className="font-semibold text-[#4ADE80]">
+                <p className="mt-auto flex items-center gap-1 border-t border-[#1E232B] pt-4">
+                  <span className="font-semibold" style={{ color: SAGE }}>
                     ayush@workshop
                   </span>
-                  <span className="text-[#8B949E]">:</span>
-                  <span className="font-semibold text-[#38BDF8]">
+                  <span className="text-[#7D8590]">:</span>
+                  <span className="font-semibold" style={{ color: TEAL }}>
                     ~/telemetry
                   </span>
-                  <span className="text-[#8B949E]">$</span>
+                  <span className="text-[#7D8590]">$</span>
                   <span
                     aria-hidden="true"
-                    className="telemetry-cursor ml-1 inline-block h-4 w-2 bg-[#4ADE80]"
+                    className="telemetry-cursor ml-1 inline-block h-3.5 w-2"
+                    style={{ backgroundColor: SAGE }}
                   />
                 </p>
               </div>
             </div>
           )}
 
-          {/* Right: Active Systems — Top Repos */}
+          {/* Right: Active Systems — Realistic Repository Manifest */}
           {hasSystems && (
-            <div className={hasTransmissions ? 'lg:col-span-5' : 'lg:col-span-12'}>
-              <div className="mb-4 flex items-baseline justify-between">
-                <h3 className="font-display text-lg font-medium text-[#F0EEE9]">
+            <div
+              className={`flex flex-col border border-[#F0EEE9]/10 bg-[#080A0D] ${
+                hasTransmissions ? 'lg:col-span-5' : 'lg:col-span-12'
+              }`}
+            >
+              <div className="flex items-baseline justify-between border-b border-[#F0EEE9]/10 px-5 py-3.5">
+                <h3 className="font-display text-sm font-medium text-[#E6E4DF]">
                   Active systems
                 </h3>
-                <span className="text-xs text-[#6E7681]">Top repos</span>
+                <span className="font-mono text-[11px] text-[#68707D]">
+                  {data.activeSystems.length} featured repos
+                </span>
               </div>
 
-              <div className="space-y-3">
+              <ul className="flex flex-1 flex-col divide-y divide-[#F0EEE9]/8">
                 {data.activeSystems.map((repo, idx) => {
-                  const accent = repo.language
+                  const langColor = repo.language
                     ? getLanguageColor(repo.language, idx)
-                    : '#38BDF8';
+                    : '#68707D';
                   const age = formatRelativeAge(repo.pushedAt, data.syncedAt);
+                  const ticks = getFreshnessTicks(repo.pushedAt, data.syncedAt);
 
                   return (
-                    <article
+                    <li
                       key={repo.name}
-                      className="group relative border border-[#F0EEE9]/10 bg-[#0A0C0F] p-4 transition-colors hover:border-[#F0EEE9]/25 sm:p-5"
-                      style={{ borderLeftWidth: '3px', borderLeftColor: accent }}
+                      className="group flex flex-1 flex-col justify-between px-5 py-4 transition-colors hover:bg-[#0E1218]"
                     >
-                      <div className="flex items-start justify-between gap-3">
-                        <a
-                          href={repo.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex min-w-0 items-center gap-1.5 font-display text-base font-medium text-[#F0EEE9] transition-colors group-hover:text-white"
-                        >
-                          <span className="truncate">{repo.name}</span>
-                          <ArrowUpRight
-                            className="h-3.5 w-3.5 shrink-0 text-[#6E7681] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                            style={{ color: accent }}
-                            aria-hidden="true"
-                          />
-                        </a>
+                      <div>
+                        <div className="flex items-center justify-between gap-3">
+                          <a
+                            href={repo.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-w-0 items-center gap-2 font-display text-[15px] font-medium text-[#E6E4DF] transition-colors group-hover:text-white"
+                          >
+                            <span
+                              aria-hidden="true"
+                              className="h-2 w-2 shrink-0 rounded-full"
+                              style={{
+                                backgroundColor: repo.homepage ? SAGE : 'transparent',
+                                border: `1.5px solid ${repo.homepage ? SAGE : '#5C6370'}`,
+                              }}
+                            />
+                            <span className="truncate">{repo.name}</span>
+                          </a>
 
-                        <div className="flex shrink-0 items-center gap-3 text-xs tabular-nums">
-                          {repo.stars > 0 && (
-                            <span className="inline-flex items-center gap-1 text-[#FFD43B]">
-                              <Star className="h-3 w-3" aria-hidden="true" />
-                              {repo.stars}
-                            </span>
-                          )}
-                          {repo.homepage && (
-                            <a
-                              href={repo.homepage}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 rounded-sm border border-[#4ADE80]/30 bg-[#4ADE80]/10 px-2 py-0.5 text-[11px] font-medium text-[#4ADE80] transition-colors hover:bg-[#4ADE80]/20"
-                              title={getHostname(repo.homepage)}
-                            >
+                          <div className="flex shrink-0 items-center gap-3 text-[11px] tabular-nums">
+                            {repo.stars > 0 && (
                               <span
-                                aria-hidden="true"
-                                className="h-1.5 w-1.5 rounded-full bg-[#4ADE80]"
-                              />
-                              Live
-                            </a>
-                          )}
+                                className="inline-flex items-center gap-1"
+                                style={{ color: OCHRE }}
+                              >
+                                <Star className="h-3 w-3" aria-hidden="true" />
+                                {repo.stars}
+                              </span>
+                            )}
+                            {repo.homepage ? (
+                              <a
+                                href={repo.homepage}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 font-mono text-[#7D8590] transition-colors hover:text-[#6FB892]"
+                                title={`Open ${getHostname(repo.homepage)}`}
+                              >
+                                <span className="hidden max-w-[130px] truncate xl:inline">
+                                  {getHostname(repo.homepage)}
+                                </span>
+                                <span className="xl:hidden">live</span>
+                                <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                              </a>
+                            ) : (
+                              <span className="font-mono text-[#525864]">
+                                source
+                              </span>
+                            )}
+                          </div>
                         </div>
+
+                        {repo.description && (
+                          <p className="mt-1.5 line-clamp-2 pl-4 text-xs leading-relaxed text-[#7D8590]">
+                            {repo.description}
+                          </p>
+                        )}
                       </div>
 
-                      {repo.description && (
-                        <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#9CA3AF]">
-                          {repo.description}
-                        </p>
-                      )}
-
-                      <div className="mt-3 flex items-center justify-between gap-2 text-[11px] tabular-nums">
-                        <span className="inline-flex items-center gap-2 text-[#C9D1D9]">
+                      <div className="mt-3 flex items-center justify-between gap-3 pl-4 text-[11px]">
+                        <span className="inline-flex items-center gap-2 text-[#9AA2AE]">
                           <span
                             aria-hidden="true"
-                            className="h-2 w-2 rounded-full"
-                            style={{ backgroundColor: accent }}
+                            className="h-1.5 w-1.5 rounded-full"
+                            style={{ backgroundColor: langColor }}
                           />
                           {repo.language ?? 'Code'}
                         </span>
-                        {age && (
-                          <span className="font-mono text-[#6E7681]">
-                            pushed {age}
+
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            aria-label={`Recency ${ticks} out of 5`}
+                            className="inline-flex items-center gap-0.5"
+                          >
+                            {[1, 2, 3, 4, 5].map((n) => (
+                              <span
+                                key={n}
+                                aria-hidden="true"
+                                className="h-2 w-1"
+                                style={{
+                                  backgroundColor:
+                                    n <= ticks
+                                      ? langColor
+                                      : 'rgba(240, 238, 233, 0.1)',
+                                }}
+                              />
+                            ))}
                           </span>
-                        )}
+                          {age && (
+                            <span className="font-mono text-[#68707D] tabular-nums">
+                              {age}
+                            </span>
+                          )}
+                        </div>
                       </div>
-                    </article>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             </div>
           )}
         </div>
 
-        {/* Bottom Full-Width Row: Bright & Vibrant Language Mix Chart */}
+        {/* Bottom Row: Overall Language Composition (Radial Ring + Ranked Precision Table) */}
         {hasLanguages && (
-          <div className="mt-10 border border-[#F0EEE9]/12 bg-[#0A0C0F] p-5 sm:p-7">
-            <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
+          <div className="mt-6 border border-[#F0EEE9]/10 bg-[#080A0D] p-5 sm:p-8">
+            <div className="mb-8 flex flex-wrap items-baseline justify-between gap-3 border-b border-[#F0EEE9]/8 pb-4">
               <div>
-                <h3 className="font-display text-lg font-medium text-[#F0EEE9]">
-                  Language spectrum
+                <h3 className="font-display text-base font-medium text-[#E6E4DF]">
+                  Language distribution
                 </h3>
-                <p className="mt-0.5 text-xs text-[#8A94A3]">
-                  Byte share across active systems
+                <p className="mt-1 text-xs text-[#787F8C]">
+                  Aggregate code volume across {repoCount} public repositories
                 </p>
               </div>
-              {totalBytes > 0 && (
-                <span className="font-mono text-xs text-[#C9D1D9] tabular-nums">
-                  {formatBytes(totalBytes)} total
-                </span>
-              )}
+              <span className="font-mono text-xs text-[#68707D] tabular-nums">
+                {formatBytes(totalBytes)} indexed
+              </span>
             </div>
 
-            {/* Vibrant interactive segmented bar */}
-            <div
-              className="flex h-5 w-full gap-1 overflow-hidden rounded-sm bg-black p-0.5"
-              role="img"
-              aria-label={`Language breakdown: ${data.languages
-                .map((l) => `${l.name} ${l.percent}%`)
-                .join(', ')}`}
-            >
-              {data.languages.map((lang, idx) => {
-                const color = getLanguageColor(lang.name, idx);
-                const dimmed = hoveredLang !== null && hoveredLang !== lang.name;
-                return (
-                  <button
-                    key={lang.name}
-                    type="button"
-                    onMouseEnter={() => setHoveredLang(lang.name)}
-                    onMouseLeave={() => setHoveredLang(null)}
-                    onFocus={() => setHoveredLang(lang.name)}
-                    onBlur={() => setHoveredLang(null)}
-                    aria-label={`${lang.name}: ${lang.percent}% (${formatBytes(lang.bytes)})`}
-                    style={{
-                      width: `${Math.max(lang.percent, 1.2)}%`,
-                      backgroundColor: color,
-                      opacity: dimmed ? 0.28 : 1,
-                      boxShadow: hoveredLang === lang.name ? `0 0 18px ${color}88` : 'none',
-                    }}
-                    className="h-full cursor-pointer rounded-[2px] transition-all duration-200 focus-visible:outline-offset-2"
-                  />
-                );
-              })}
-            </div>
+            <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
+              {/* Left: Precision Radial Ring */}
+              <div className="lg:col-span-5">
+                <LanguageRadialChart
+                  languages={data.languages}
+                  totalBytes={totalBytes}
+                  repoCount={repoCount}
+                  hoveredLang={hoveredLang}
+                  onHover={setHoveredLang}
+                />
+              </div>
 
-            {/* Bright interactive legend cards */}
-            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-              {data.languages.map((lang, idx) => {
-                const color = getLanguageColor(lang.name, idx);
-                const isActive = hoveredLang === lang.name;
-                const dimmed = hoveredLang !== null && !isActive;
+              {/* Right: Clean Ranked Breakdown Table */}
+              <div className="lg:col-span-7">
+                <div className="mb-2 grid grid-cols-12 gap-3 px-2 font-mono text-[10px] text-[#5C6370]">
+                  <span className="col-span-5 sm:col-span-4">language</span>
+                  <span className="col-span-3 hidden sm:block">proportion</span>
+                  <span className="col-span-4 text-right sm:col-span-3">volume</span>
+                  <span className="col-span-3 text-right sm:col-span-2">share</span>
+                </div>
 
-                return (
-                  <div
-                    key={lang.name}
-                    onMouseEnter={() => setHoveredLang(lang.name)}
-                    onMouseLeave={() => setHoveredLang(null)}
-                    style={{
-                      borderColor: isActive ? color : 'rgba(240, 238, 233, 0.1)',
-                      opacity: dimmed ? 0.45 : 1,
-                    }}
-                    className="cursor-default border bg-black/50 px-3 py-2.5 transition-all duration-200"
-                  >
-                    <div className="flex items-center gap-2">
-                      <span
-                        aria-hidden="true"
-                        className="h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{
-                          backgroundColor: color,
-                          boxShadow: `0 0 10px ${color}66`,
-                        }}
-                      />
-                      <span className="truncate text-xs font-medium text-[#F0EEE9]">
-                        {lang.name}
-                      </span>
-                    </div>
-                    <div className="mt-2 flex items-baseline justify-between gap-2 font-mono tabular-nums">
-                      <span
-                        className="text-base font-semibold"
-                        style={{ color }}
+                <ul className="divide-y divide-[#F0EEE9]/8 border-t border-[#F0EEE9]/8">
+                  {data.languages.map((lang, idx) => {
+                    const color = getLanguageColor(lang.name, idx);
+                    const relWidth = Math.max(
+                      3,
+                      Math.round((lang.bytes / maxLangBytes) * 100),
+                    );
+                    const isHovered = hoveredLang === lang.name;
+                    const isDimmed = hoveredLang !== null && !isHovered;
+
+                    return (
+                      <li
+                        key={lang.name}
+                        onMouseEnter={() => setHoveredLang(lang.name)}
+                        onMouseLeave={() => setHoveredLang(null)}
+                        style={{ opacity: isDimmed ? 0.42 : 1 }}
+                        className={`grid grid-cols-12 items-center gap-3 px-2 py-3 text-sm transition-all duration-200 ${
+                          isHovered ? 'bg-[#0F1319]' : ''
+                        }`}
                       >
-                        {lang.percent}%
-                      </span>
-                      <span className="text-[11px] text-[#6E7681]">
-                        {formatBytes(lang.bytes)}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
+                        <span className="col-span-5 flex min-w-0 items-center gap-2.5 sm:col-span-4">
+                          <span
+                            aria-hidden="true"
+                            className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
+                            style={{ backgroundColor: color }}
+                          />
+                          <span className="truncate text-[#D8DCE3]">
+                            {lang.name}
+                          </span>
+                        </span>
+
+                        <span className="col-span-3 hidden sm:block">
+                          <span className="block h-1.5 w-full overflow-hidden bg-[#F0EEE9]/8">
+                            <span
+                              className="block h-full transition-all duration-300"
+                              style={{
+                                width: `${relWidth}%`,
+                                backgroundColor: color,
+                              }}
+                            />
+                          </span>
+                        </span>
+
+                        <span className="col-span-4 text-right font-mono text-xs text-[#68707D] tabular-nums sm:col-span-3">
+                          {formatBytes(lang.bytes)}
+                        </span>
+
+                        <span
+                          className="col-span-3 text-right font-mono text-xs font-medium tabular-nums sm:col-span-2"
+                          style={{ color: isHovered ? color : '#E6E4DF' }}
+                        >
+                          {lang.percent}%
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             </div>
           </div>
         )}

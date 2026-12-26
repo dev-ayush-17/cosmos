@@ -1,6 +1,6 @@
 {
   "username": "dev-ayush-17",
-  "syncedAt": "2026-12-26T15:37:57.627Z",
+  "syncedAt": "2026-12-26T15:52:46.647Z",
   "signal": null,
   "transmissions": [
     {
@@ -30,13 +30,6 @@
       "message": "chore(ci): move workflow file pending GitHub oauth workflow scope",
       "date": "2026-11-27T12:08:22Z",
       "url": "https://github.com/dev-ayush-17/Boomerang/commit/a95ba5b80c42fbcbea9f8831bc022521487e17b4"
-    },
-    {
-      "repo": "LockMySeat",
-      "sha": "a01bacb",
-      "message": "feat: add docker-compose configuration for 100% offline local viva backups and automated cloud tests",
-      "date": "2026-11-22T19:36:42Z",
-      "url": "https://github.com/dev-ayush-17/LockMySeat/commit/a01bacb73e46a9044dfc5de25f74799b121dc10c"
     }
   ],
   "activeSystems": [
@@ -83,34 +76,40 @@
   ],
   "languages": [
     {
-      "name": "Jupyter Notebook",
-      "bytes": 697252,
-      "percent": 39
-    },
-    {
       "name": "Python",
-      "bytes": 607970,
-      "percent": 34
+      "bytes": 784748,
+      "percent": 30.5
     },
     {
       "name": "TypeScript",
-      "bytes": 298553,
-      "percent": 16.7
+      "bytes": 744888,
+      "percent": 28.9
+    },
+    {
+      "name": "Jupyter Notebook",
+      "bytes": 697252,
+      "percent": 27.1
+    },
+    {
+      "name": "Java",
+      "bytes": 88058,
+      "percent": 3.4
+    },
+    {
+      "name": "Dart",
+      "bytes": 77499,
+      "percent": 3
     },
     {
       "name": "JavaScript",
-      "bytes": 133013,
-      "percent": 7.4
-    },
-    {
-      "name": "CSS",
-      "bytes": 47739,
-      "percent": 2.7
+      "bytes": 56690,
+      "percent": 2.2
     },
     {
       "name": "Other",
-      "bytes": 3983,
-      "percent": 0.2
+      "bytes": 124083,
+      "percent": 4.8
     }
-  ]
+  ],
+  "languageRepoCount": 9
 }
