@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 
-const PARTICLE_COUNT = 140;
-const INNER_RADIUS = 1.85;
-const OUTER_RADIUS = 6.2;
+const PARTICLE_COUNT = 120;
+const INNER_RADIUS = 2.15;
+const OUTER_RADIUS = 7.10;
 
 // Shared helper matching blackHole.ts horizontal center offset across all viewports
 export function getBlackHoleCenterOffset(width: number): number {
@@ -74,7 +74,7 @@ const camPos = new THREE.Vector3();
 const camForward = new THREE.Vector3();
 const camRight = new THREE.Vector3();
 const camUp = new THREE.Vector3();
-const worldUp = new THREE.Vector3(0.16, 1.0, 0.0).normalize();
+const worldUp = new THREE.Vector3(0.148, 1.0, 0.0).normalize();
 const pWorld = new THREE.Vector3();
 const pNext = new THREE.Vector3();
 const relVec = new THREE.Vector3();
@@ -94,8 +94,8 @@ export function InfallingStars({
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const { size, viewport, invalidate } = useThree();
 
-  // Crisp 2-triangle billboard quad (280 triangles total — silky smooth)
-  const geometry = useMemo(() => new THREE.PlaneGeometry(0.011, 0.011), []);
+  // Crisp 2-triangle pinpoint billboard quad (240 triangles total — silky smooth)
+  const geometry = useMemo(() => new THREE.PlaneGeometry(0.010, 0.010), []);
   const material = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -143,13 +143,13 @@ export function InfallingStars({
 
       const aspect = size.width / Math.max(size.height, 1);
       const uCenterOffset = getBlackHoleCenterOffset(size.width);
-      const portraitPullback = Math.max(1.0, 1.32 / Math.max(aspect, 0.48));
+      const portraitPullback = Math.max(1.0, 1.42 / Math.max(aspect, 0.46));
       const motionScale = reducedMotion ? 0 : 1;
       const time = elapsedTime * motionScale;
 
-      const camDist = (11.6 + scrollRef.current * 2.8) * portraitPullback;
-      const yaw = -0.18 + pointerCurrentRef.current.x * 0.28 * motionScale + time * 0.014;
-      const pitch = 0.095 + pointerCurrentRef.current.y * 0.14 * motionScale + scrollRef.current * 0.085;
+      const camDist = (22.5 + scrollRef.current * 4.5) * portraitPullback;
+      const yaw = -0.14 + pointerCurrentRef.current.x * 0.32 * motionScale + time * 0.012;
+      const pitch = 0.088 + pointerCurrentRef.current.y * 0.14 * motionScale + scrollRef.current * 0.075;
 
       camPos.set(
         Math.sin(yaw) * Math.cos(pitch) * camDist,
@@ -161,8 +161,8 @@ export function InfallingStars({
       camRight.crossVectors(camForward, worldUp).normalize();
       camUp.crossVectors(camRight, camForward);
 
-      const focal = 1.48;
-      const shadowWorldR = 2.85; // Apparent gravitationally lensed shadow edge (~2.55 * RS)
+      const focal = 1.65;
+      const shadowWorldR = 2.65; // Exact Schwarzschild critical impact parameter (~2.60 * RS)
 
       for (let i = 0; i < PARTICLE_COUNT; i++) {
         const o = orbits[i];
@@ -230,9 +230,9 @@ export function InfallingStars({
 
         dummy.position.set(worldX, worldY, 0);
 
-        const stretch = 1.0 + (1.0 - normR) * 3.8;
-        const s = o.baseScale * (0.45 + life * 0.85) * (11.6 / depth);
-        dummy.scale.set(s * stretch, s * 0.58, 1);
+        const stretch = 1.0 + (1.0 - normR) * 2.6;
+        const s = o.baseScale * (0.48 + life * 0.85) * (22.5 / depth);
+        dummy.scale.set(s * stretch, s * 0.56, 1);
         dummy.rotation.set(0, 0, screenAngle);
 
         dummy.updateMatrix();
