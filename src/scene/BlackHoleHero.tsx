@@ -316,8 +316,10 @@ interface BlackHoleHeroProps {
 
 export default function BlackHoleHero({ onUnavailable }: BlackHoleHeroProps) {
   const [reducedMotion, setReducedMotion] = useState(getInitialReducedMotion);
+  const [inView, setInView] = useState(true);
   const [contextLost, setContextLost] = useState(false);
   const [failed, setFailed] = useState(webglUnavailableCached);
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const pointerTargetRef = useRef({ x: 0, y: 0 });
   const pointerCurrentRef = useRef({ x: 0, y: 0 });
   const scrollRef = useRef(0);
@@ -325,6 +327,19 @@ export default function BlackHoleHero({ onUnavailable }: BlackHoleHeroProps) {
   const pulseCurrentRef = useRef(0);
   const readoutRef = useRef<HTMLSpanElement | null>(null);
   const cleanupContextListenersRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setInView(entries.some((e) => e.isIntersecting));
+      },
+      { rootMargin: '120px 0px' },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (failed) {
@@ -437,12 +452,13 @@ export default function BlackHoleHero({ onUnavailable }: BlackHoleHeroProps) {
       onError={handleError}
     >
       <div
+        ref={containerRef}
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 h-full w-full overflow-hidden bg-black"
       >
         <div className={contextLost ? 'invisible h-full w-full' : 'h-full w-full'}>
           <Canvas
-            frameloop={reducedMotion ? 'demand' : 'always'}
+            frameloop={reducedMotion || !inView ? 'demand' : 'always'}
             dpr={[1, 1.5]}
             camera={{ position: [0, 0, 1], fov: 50 }}
             gl={{

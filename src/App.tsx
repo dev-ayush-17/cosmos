@@ -39,14 +39,8 @@ export default function App() {
   const [selectedProject, setSelectedProject] = useState<Project | null>(
     () => getInitialProjectFromUrl(),
   );
-  const [hoveredStarIndex, setHoveredStarIndex] = useState<number | null>(null);
 
   const lastTriggerRef = useRef<HTMLButtonElement | null>(null);
-
-  const selectedIndex = selectedProject
-    ? PROJECTS.findIndex((p) => p.id === selectedProject.id)
-    : -1;
-  const focusIndex = hoveredStarIndex ?? (selectedIndex >= 0 ? selectedIndex : null);
 
   const handleInspectProject = useCallback(
     (project: Project, trigger: HTMLButtonElement | null) => {
@@ -64,7 +58,6 @@ export default function App() {
 
   const handleCloseReport = useCallback(() => {
     setSelectedProject(null);
-    setHoveredStarIndex(null);
     syncProjectUrl(null);
     const trigger = lastTriggerRef.current;
     if (trigger) {
@@ -213,12 +206,11 @@ export default function App() {
             ) : (
               <>
                 <Suspense fallback={null}>
-                  <NebulaScene projects={PROJECTS} focusIndex={focusIndex} />
+                  <NebulaScene />
                 </Suspense>
                 <NebulaStage
                   projects={PROJECTS}
                   selectedProjectId={selectedProject?.id ?? null}
-                  onFocusIndexChange={setHoveredStarIndex}
                   onInspectProject={handleInspectProject}
                 />
               </>
