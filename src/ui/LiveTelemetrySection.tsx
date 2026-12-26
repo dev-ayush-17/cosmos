@@ -190,7 +190,8 @@ function HeartbeatReadout({
     : null;
 
   return (
-    <div className="telemetry-plate flex items-center gap-4 px-4 py-2.5">
+    <div className="telemetry-plate">
+      <div className="telemetry-plate-inner flex items-center gap-4 px-4 py-2.5">
       <div className="flex items-center gap-2.5">
         <span className="relative flex h-2 w-2 shrink-0">
           <span
@@ -239,6 +240,7 @@ function HeartbeatReadout({
           className="telemetry-ecg-trace"
         />
       </svg>
+      </div>
     </div>
   );
 }
@@ -309,7 +311,8 @@ function SignalStripChart({
   const last = coords[coords.length - 1];
 
   return (
-    <div className="telemetry-plate mb-8 overflow-hidden p-5 sm:p-7">
+    <div className="telemetry-plate mb-8">
+      <div className="telemetry-plate-inner overflow-hidden p-5 sm:p-7">
       <div aria-hidden="true" className="telemetry-holo-scan" />
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-4 border-b border-[#6FE3F0]/18 pb-3">
         <div className="flex items-baseline gap-3">
@@ -424,6 +427,7 @@ function SignalStripChart({
           <span>{formatDateShort(coords[Math.floor(coords.length / 2)].date)}</span>
         )}
         <span style={{ color: BRASS }}>{formatDateShort(last.date)}</span>
+      </div>
       </div>
     </div>
   );
@@ -724,13 +728,17 @@ export function LiveTelemetrySection() {
                 hasSystems ? 'lg:col-span-7' : 'lg:col-span-12'
               }`}
             >
-              <div className="flex items-center justify-between border-b border-[#ECE7DC]/12 bg-black/35 px-4 py-2.5">
-                <div className="flex items-center gap-2 font-mono text-[11px] text-[#8E929B]">
+              <div className="telemetry-tty-inner">
+              <div className="flex items-center justify-between border-b border-[#6FE3F0]/18 bg-black/40 px-4 py-2.5">
+                <div className="flex items-center gap-2 font-mono text-[11px] text-[#8CA4B4]">
                   <span
                     className="inline-block h-1.5 w-1.5 rounded-full"
-                    style={{ backgroundColor: SAGE }}
+                    style={{ backgroundColor: SAGE, boxShadow: `0 0 8px ${SAGE}` }}
                     aria-hidden="true"
                   />
+                  <span className="text-[10px] tracking-[0.16em] text-[#6FE3F0]/80">
+                    LOG-02 //
+                  </span>
                   <span className="truncate">lbyarinth@workshop: ~/telemetry</span>
                 </div>
                 <div
@@ -807,6 +815,7 @@ export function LiveTelemetrySection() {
                   />
                 </p>
               </div>
+              </div>
             </div>
           )}
 
@@ -817,6 +826,7 @@ export function LiveTelemetrySection() {
                 hasTransmissions ? 'lg:col-span-5' : 'lg:col-span-12'
               }`}
             >
+              <div className="telemetry-plate-inner flex flex-col">
               <div className="flex items-baseline justify-between border-b border-[#6FE3F0]/18 px-5 py-3.5">
                 <div className="flex items-baseline gap-2.5">
                   <span className="font-mono text-[10px] tracking-[0.18em] text-[#6FE3F0]/80">
@@ -942,13 +952,15 @@ export function LiveTelemetrySection() {
                   );
                 })}
               </ul>
+              </div>
             </div>
           )}
         </div>
 
         {/* Bottom row: Classical Astrolabe Dial + Ruled Index Table */}
         {hasLanguages && (
-          <div className="telemetry-plate mt-6 p-5 sm:p-8">
+          <div className="telemetry-plate mt-6">
+            <div className="telemetry-plate-inner p-5 sm:p-8">
             <div className="mb-8 flex flex-wrap items-baseline justify-between gap-3 border-b border-[#6FE3F0]/18 pb-4">
               <div>
                 <div className="flex items-baseline gap-2.5">
@@ -1045,6 +1057,7 @@ export function LiveTelemetrySection() {
                   })}
                 </ul>
               </div>
+            </div>
             </div>
           </div>
         )}

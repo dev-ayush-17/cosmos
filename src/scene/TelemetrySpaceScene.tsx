@@ -153,18 +153,15 @@ function TelemetryCosmos({
     ];
 
     for (let i = 0; i < count; i++) {
-      // Wide spherical shell so stars smoothly drift across the entire view
-      const r = 18 + rand() * 48;
-      const theta = rand() * Math.PI * 2;
-      const phi = Math.acos(2 * rand() - 1);
-      positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      positions[i * 3 + 1] = r * Math.cos(phi) * 0.72;
-      positions[i * 3 + 2] = -14 - Math.abs(r * Math.sin(phi) * Math.sin(theta)) * 0.9;
+      // Exact Flight Log backdrop spread so dense stars fill every edge of the section
+      positions[i * 3] = (rand() - 0.5) * 92;
+      positions[i * 3 + 1] = (rand() - 0.5) * 56;
+      positions[i * 3 + 2] = -12 - rand() * 56;
 
-      const isBright = rand() > 0.93;
-      sizes[i] = isBright ? 2.5 + rand() * 2.1 : 0.7 + rand() * 1.45;
+      const isBright = rand() > 0.91;
+      sizes[i] = isBright ? 2.8 + rand() * 2.4 : 0.85 + rand() * 1.6;
       phases[i] = rand() * Math.PI * 2;
-      speeds[i] = 0.65 + rand() * 2.2;
+      speeds[i] = 0.7 + rand() * 2.3;
 
       const col = palette[Math.floor(rand() * palette.length)];
       colors[i * 3] = col.r;
@@ -219,34 +216,34 @@ function TelemetryCosmos({
         />
       </points>
 
-      <sprite position={[-15, 5.5, -36]} scale={[24, 24, 1]}>
+      <sprite position={[-14, 7, -34]} scale={[26, 26, 1]}>
         <spriteMaterial
           map={galaxies.a}
           rotation={0.42}
           transparent
-          opacity={0.48}
+          opacity={0.62}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
         />
       </sprite>
 
-      <sprite position={[17, -2.5, -40]} scale={[26, 26, 1]}>
+      <sprite position={[16, 1, -38]} scale={[28, 28, 1]}>
         <spriteMaterial
           map={galaxies.b}
           rotation={-0.55}
           transparent
-          opacity={0.44}
+          opacity={0.56}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
         />
       </sprite>
 
-      <sprite position={[-8, -10.5, -44]} scale={[22, 22, 1]}>
+      <sprite position={[-6, -9.5, -40]} scale={[24, 24, 1]}>
         <spriteMaterial
           map={galaxies.c}
           rotation={0.28}
           transparent
-          opacity={0.40}
+          opacity={0.52}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
         />
