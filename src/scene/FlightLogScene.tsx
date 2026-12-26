@@ -12,12 +12,14 @@ import {
   HELIX_TUBE_VERTEX_SHADER,
   STARFIELD_FRAGMENT_SHADER,
   STARFIELD_VERTEX_SHADER,
+  WORMHOLE_FRAGMENT_SHADER,
+  WORMHOLE_VERTEX_SHADER,
 } from './shaders/flightLog';
 import { SceneErrorBoundary } from './SceneErrorBoundary';
 
 export interface FlightLogSceneProps {
   entries: FlightLogEntry[];
-  /** Mutable scroll progress ref in [0, 1] (0 = NIT Patna at top, ~0.86 = CIL-iMIN Hackathon, 1 = Next destination) */
+  /** Mutable scroll progress ref in [0, 1] (0 = Earth / NIT Patna at top, ~0.86 = Wormhole / CIL-iMIN Hackathon, 1 = Next destination) */
   progressRef: React.MutableRefObject<number>;
   activeIndex: number;
   isMobile: boolean;
@@ -28,7 +30,7 @@ export interface FlightLogSceneProps {
 const HELIX_HEIGHT = 20;
 const WAYPOINT_MAX_T = 0.86;
 
-/** Deterministic pseudo-random generator for textures & stars */
+/** Deterministic pseudo-random generator for procedural textures & stars */
 function mulberry32(seed: number) {
   let a = seed >>> 0;
   return () => {
@@ -80,7 +82,6 @@ function createSpiralGalaxyTexture(
   ctx.translate(c, c);
   ctx.scale(1, tiltY);
 
-  // Soft outer galactic dust halo
   const halo = ctx.createRadialGradient(0, 0, 8, 0, 0, c * 0.92);
   halo.addColorStop(0.0, coreColor);
   halo.addColorStop(0.22, armColor);
@@ -91,7 +92,6 @@ function createSpiralGalaxyTexture(
   ctx.arc(0, 0, c * 0.92, 0, Math.PI * 2);
   ctx.fill();
 
-  // Logarithmic spiral arms painted as overlapping soft dust knots
   const arms = 2;
   for (let a = 0; a < arms; a++) {
     const baseAngle = (a * Math.PI * 2) / arms;
@@ -114,7 +114,6 @@ function createSpiralGalaxyTexture(
     }
   }
 
-  // Luminous pinpoint star clusters along the disc
   for (let i = 0; i < 160; i++) {
     const r = Math.pow(rand(), 0.75) * c * 0.8;
     const theta = rand() * Math.PI * 2;
@@ -127,7 +126,6 @@ function createSpiralGalaxyTexture(
     ctx.fill();
   }
 
-  // Warm dense galactic bulge core
   const bulge = ctx.createRadialGradient(0, 0, 0, 0, 0, 52);
   bulge.addColorStop(0.0, 'rgba(255,248,232,0.92)');
   bulge.addColorStop(0.32, coreColor);
@@ -144,111 +142,231 @@ function createSpiralGalaxyTexture(
   return tex;
 }
 
-function createDiffractionTexture(): THREE.CanvasTexture {
-  const size = 256;
+/** Realistic Earth procedural equirectangular texture (oceans, continents, deserts, polar caps) */
+function createEarthTexture(): THREE.CanvasTexture {
+  const width = 512;
+  const height = 256;
   const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext('2d')!;
-  const c = size / 2;
+  const img = ctx.createImageData(width, height);
+  const data = img.data;
 
-  ctx.clearRect(0, 0, size, size);
+  for (let y = 0; y < height; y++) {
+    const v = y / height;
+    const lat = (v - 0.5) * Math.PI;
+    const polar = Math.pow(Math.abs(Math.sin(lat)), 5.8);
 
-  const core = ctx.createRadialGradient(c, c, 0, c, c, c * 0.45);
-  core.addColorStop(0, 'rgba(255,252,238,1)');
-  core.addColorStop(0.2, 'rgba(255,232,168,0.68)');
-  core.addColorStop(0.55, 'rgba(232,201,109,0.14)');
-  core.addColorStop(1, 'rgba(232,201,109,0)');
-  ctx.fillStyle = core;
-  ctx.fillRect(0, 0, size, size);
+    for (let x = 0; x < width; x++) {
+      const u = (x / width) * Math.PI * 2;
+      // Layered spherical harmonics approximation for convincing continents
+      const n =
+        0.48 +
+        0.24 * Math.sin(u * 2.0 + Math.cos(v * 5.2)) * Math.cos(lat * 1.4) +
+        0.16 * Math.cos(u * 3.0 - v * 9.5) +
+        0.11 * Math.sin(u * 5.0 + v * 14.0) +
+        0.07 * Math.cos(u * 9.0 - v * 21.0) +
+        0.04 * Math.sin(u * 15.0 + v * 31.0);
 
-  ctx.save();
-  ctx.translate(c, c);
-  for (let i = 0; i < 3; i++) {
-    ctx.save();
-    ctx.rotate((i * Math.PI) / 3);
-    const len = i === 0 ? c * 0.98 : c * 0.8;
-    const g = ctx.createLinearGradient(-len, 0, len, 0);
-    g.addColorStop(0, 'rgba(255,244,210,0)');
-    g.addColorStop(0.35, 'rgba(255,244,210,0.32)');
-    g.addColorStop(0.5, 'rgba(255,255,255,0.96)');
-    g.addColorStop(0.65, 'rgba(255,244,210,0.32)');
-    g.addColorStop(1, 'rgba(255,244,210,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(-len, -1.5, len * 2, 3.0);
-    ctx.restore();
+      let r: number;
+      let g: number;
+      let b: number;
+
+      if (polar > 0.58) {
+        // Polar ice caps
+        r = 220;
+        g = 232;
+        b = 244;
+      } else if (n < 0.56) {
+        // Deep ocean -> shallow coastal turquoise shelf
+        const depth = Math.max(0, Math.min(1, n / 0.56));
+        r = Math.round(11 + depth * 18);
+        g = Math.round(34 + depth * 56);
+        b = Math.round(78 + depth * 72);
+      } else {
+        // Landmasses: lush green -> warm ochre highlands -> rocky mountains
+        const elev = Math.max(0, Math.min(1, (n - 0.56) / 0.34));
+        const arid = Math.max(0, Math.cos(lat * 2.8)) * 0.45;
+        r = Math.round(38 + elev * 95 + arid * 68);
+        g = Math.round(88 + elev * 64 + arid * 22);
+        b = Math.round(48 + elev * 32);
+      }
+
+      const idx = (y * width + x) * 4;
+      data[idx] = Math.min(255, r);
+      data[idx + 1] = Math.min(255, g);
+      data[idx + 2] = Math.min(255, b);
+      data[idx + 3] = 255;
+    }
   }
-  ctx.restore();
-
+  ctx.putImageData(img, 0, 0);
   const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;
 }
 
-function createGoldFoilBumpTexture(): THREE.CanvasTexture {
-  const size = 256;
+/** Swirling translucent white Earth cloud deck */
+function createEarthCloudsTexture(): THREE.CanvasTexture {
+  const width = 512;
+  const height = 256;
   const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext('2d')!;
-  const rand = mulberry32(991);
+  const img = ctx.createImageData(width, height);
+  const data = img.data;
 
-  ctx.fillStyle = '#808080';
-  ctx.fillRect(0, 0, size, size);
+  for (let y = 0; y < height; y++) {
+    const v = y / height;
+    for (let x = 0; x < width; x++) {
+      const u = (x / width) * Math.PI * 2;
+      const swirl = 0.08 * Math.sin(u * 2 + v * 12) + 0.04 * Math.cos(u * 5 - v * 20);
+      const c =
+        0.5 +
+        0.26 * Math.sin(u * 3 + v * 16 + swirl * 6) +
+        0.18 * Math.cos(u * 6 - v * 22) +
+        0.12 * Math.sin(u * 11 + v * 34);
+      const alpha = Math.max(0, Math.min(1, (c - 0.56) * 2.5));
+      const idx = (y * width + x) * 4;
+      data[idx] = 242;
+      data[idx + 1] = 248;
+      data[idx + 2] = 255;
+      data[idx + 3] = Math.round(alpha * 185);
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
 
-  // Overlapping crinkled triangular MLI facets
-  for (let i = 0; i < 380; i++) {
-    const x = rand() * size;
-    const y = rand() * size;
-    const r = 6 + rand() * 18;
-    const shade = Math.round(70 + rand() * 135);
-    ctx.fillStyle = `rgba(${shade},${shade},${shade},0.42)`;
+/** Oceanic cerulean-teal exoplanet with archipelago lights (Full-Stack Web world) */
+function createOceanExoplanetTexture(): THREE.CanvasTexture {
+  const width = 512;
+  const height = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d')!;
+  const rand = mulberry32(404);
+  const img = ctx.createImageData(width, height);
+  const data = img.data;
+
+  for (let y = 0; y < height; y++) {
+    const v = y / height;
+    const lat = (v - 0.5) * Math.PI;
+    const polar = Math.pow(Math.abs(Math.sin(lat)), 4.6);
+
+    for (let x = 0; x < width; x++) {
+      const u = (x / width) * Math.PI * 2;
+      const n =
+        0.48 +
+        0.25 * Math.sin(u * 3 + v * 10) +
+        0.16 * Math.cos(u * 5 - v * 18) +
+        0.1 * Math.sin(u * 9 + v * 28);
+
+      let r: number;
+      let g: number;
+      let b: number;
+      if (polar > 0.52) {
+        r = 185;
+        g = 232;
+        b = 240;
+      } else if (n < 0.62) {
+        const t = Math.max(0, n / 0.62);
+        r = Math.round(12 + t * 28);
+        g = Math.round(68 + t * 92);
+        b = Math.round(92 + t * 104);
+      } else {
+        const t = (n - 0.62) / 0.3;
+        r = Math.round(48 + t * 88);
+        g = Math.round(118 + t * 72);
+        b = Math.round(126 + t * 52);
+      }
+
+      const idx = (y * width + x) * 4;
+      data[idx] = Math.min(255, r);
+      data[idx + 1] = Math.min(255, g);
+      data[idx + 2] = Math.min(255, b);
+      data[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+
+  // Subtle glowing warm-amber city/server network nodes
+  for (let i = 0; i < 65; i++) {
+    const px = rand() * width;
+    const py = 46 + rand() * (height - 92);
+    ctx.fillStyle = `rgba(255,212,140,${(0.35 + rand() * 0.5).toFixed(2)})`;
     ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + (rand() - 0.5) * r * 2, y + (rand() - 0.5) * r * 2);
-    ctx.lineTo(x + (rand() - 0.5) * r * 2, y + (rand() - 0.5) * r * 2);
-    ctx.closePath();
+    ctx.arc(px, py, 1.2 + rand() * 1.4, 0, Math.PI * 2);
     ctx.fill();
   }
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;
 }
 
-function createShipSolarTexture(): THREE.CanvasTexture {
-  const w = 256;
-  const h = 128;
+/** Bioluminescent obsidian-indigo AI neural gas giant */
+function createNeuralWorldTexture(): THREE.CanvasTexture {
+  const width = 512;
+  const height = 256;
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext('2d')!;
+  const rand = mulberry32(707);
 
-  ctx.fillStyle = '#090D16';
-  ctx.fillRect(0, 0, w, h);
+  const grad = ctx.createLinearGradient(0, 0, 0, height);
+  grad.addColorStop(0, '#0D1126');
+  grad.addColorStop(0.3, '#171C3B');
+  grad.addColorStop(0.5, '#1B2A4A');
+  grad.addColorStop(0.7, '#151A36');
+  grad.addColorStop(1, '#0C1022');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, width, height);
 
-  const cols = 12;
-  const rows = 4;
-  const cw = w / cols;
-  const ch = h / rows;
-
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      ctx.fillStyle = (r + c) % 2 === 0 ? '#11223A' : '#0E1C30';
-      ctx.fillRect(c * cw + 1.8, r * ch + 1.8, cw - 3.6, ch - 3.6);
-      ctx.strokeStyle = 'rgba(125,211,216,0.34)';
-      ctx.lineWidth = 0.7;
-      ctx.strokeRect(c * cw + 1.8, r * ch + 1.8, cw - 3.6, ch - 3.6);
-      ctx.beginPath();
-      ctx.moveTo(c * cw + cw / 2, r * ch + 1.8);
-      ctx.lineTo(c * cw + cw / 2, r * ch + ch - 1.8);
-      ctx.stroke();
+  // Glowing auroral synaptic veins
+  for (let i = 0; i < 38; i++) {
+    ctx.strokeStyle =
+      i % 3 === 0 ? 'rgba(232,197,155,0.28)' : 'rgba(125,211,216,0.38)';
+    ctx.lineWidth = 1.1 + rand() * 1.6;
+    ctx.beginPath();
+    let cx = rand() * width;
+    let cy = 24 + rand() * (height - 48);
+    ctx.moveTo(cx, cy);
+    for (let s = 0; s < 5; s++) {
+      cx += (rand() - 0.35) * 65;
+      cy += (rand() - 0.5) * 38;
+      ctx.quadraticCurveTo(cx - 18, cy + (rand() - 0.5) * 24, cx, cy);
     }
+    ctx.stroke();
+  }
+
+  // Luminous synapse nodes
+  for (let i = 0; i < 95; i++) {
+    const x = rand() * width;
+    const y = 20 + rand() * (height - 40);
+    const r = 1.5 + rand() * 3.5;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, i % 4 === 0 ? 'rgba(255,232,185,0.9)' : 'rgba(180,248,255,0.9)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;
@@ -282,7 +400,6 @@ function createRingedPlanetTexture(): THREE.CanvasTexture {
         0.08 * Math.sin(u * 2 + v * 14);
 
       const t = Math.max(0, Math.min(1, band * (1 - polar * 0.25)));
-      // Deep obsidian-violet -> muted amethyst -> pale lavender mist
       const r = Math.round(44 + t * 134 + polar * 22);
       const g = Math.round(36 + t * 112 + polar * 18);
       const b = Math.round(76 + t * 138 + polar * 26);
@@ -296,7 +413,6 @@ function createRingedPlanetTexture(): THREE.CanvasTexture {
   }
   ctx.putImageData(img, 0, 0);
 
-  // Subtle oval storm vortex
   const sg = ctx.createRadialGradient(310, 152, 2, 310, 152, 28);
   sg.addColorStop(0, 'rgba(220,204,250,0.42)');
   sg.addColorStop(0.55, 'rgba(130,104,185,0.22)');
@@ -333,12 +449,10 @@ function createSaturnRingTexture(): THREE.CanvasTexture {
     } else if (r >= 0.22 && r < 0.56) {
       alpha = 0.58 + 0.24 * Math.sin(r * 105);
     } else if (r >= 0.56 && r < 0.65) {
-      // Cassini gap
       alpha = 0.05;
     } else if (r >= 0.65 && r < 0.91) {
       alpha = 0.36 + 0.18 * Math.cos(r * 125);
     } else if (r >= 0.95 && r < 0.985) {
-      // Thin outer F-ring filament
       alpha = 0.35;
     }
 
@@ -391,37 +505,6 @@ function createSolarPanelTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function createStarPhotosphereTexture(): THREE.CanvasTexture {
-  const size = 256;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d')!;
-  const rand = mulberry32(3141);
-
-  ctx.fillStyle = '#F6D984';
-  ctx.fillRect(0, 0, size, size);
-
-  for (let i = 0; i < 420; i++) {
-    const x = rand() * size;
-    const y = rand() * size;
-    const r = 4 + rand() * 14;
-    const bright = rand() > 0.45;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, bright ? 'rgba(255,253,238,0.55)' : 'rgba(202,148,46,0.42)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  return tex;
-}
-
 /** Realistic multi-spectral twinkling starfield & distant galaxies (non-interactive backdrop) */
 function DeepSpaceBackdrop({
   isMobile,
@@ -446,15 +529,14 @@ function DeepSpaceBackdrop({
 
     const rand = mulberry32(8201);
     const palette = [
-      new THREE.Color('#CBE2FF'), // O/B blue-white
-      new THREE.Color('#F5F7FF'), // A pure white
-      new THREE.Color('#FFF6E5'), // F/G warm white
-      new THREE.Color('#FFD9A8'), // K pale amber
-      new THREE.Color('#B4C9FF'), // blue tint
+      new THREE.Color('#CBE2FF'),
+      new THREE.Color('#F5F7FF'),
+      new THREE.Color('#FFF6E5'),
+      new THREE.Color('#FFD9A8'),
+      new THREE.Color('#B4C9FF'),
     ];
 
     for (let i = 0; i < count; i++) {
-      // Spread widely across the vertical journey corridor and deep into -Z
       positions[i * 3] = (rand() - 0.5) * 86;
       positions[i * 3 + 1] = 10 - rand() * (HELIX_HEIGHT + 34);
       positions[i * 3 + 2] = -14 - rand() * 58;
@@ -493,7 +575,6 @@ function DeepSpaceBackdrop({
 
   return (
     <group>
-      {/* Multi-spectral twinkling stars */}
       <points geometry={starGeo}>
         <shaderMaterial
           vertexShader={STARFIELD_VERTEX_SHADER}
@@ -505,7 +586,6 @@ function DeepSpaceBackdrop({
         />
       </points>
 
-      {/* Distant spiral galaxies shining calmly in the background */}
       <sprite position={[-16, -2.5, -38]} scale={[22, 22, 1]}>
         <spriteMaterial
           map={galaxyTexA}
@@ -542,20 +622,20 @@ function DeepSpaceBackdrop({
   );
 }
 
-/** High-craft deep-space research spacecraft (Cassini / Europa Clipper inspired) */
-function SpaceProbe({
+/**
+ * Avengers Quinjet / Benatar-inspired sleek deep-space stealth interceptor.
+ * Angular gunmetal-titanium hull, forward-swept delta wings, twin angled tail fins,
+ * wingtip VTOL repulsor rings, tinted golden-iridium canopy, and triple vectoring plasma drives.
+ */
+function AvengersSpacecraft({
   probeRef,
   glowTex,
-  foilBumpTex,
-  shipSolarTex,
   plumeRef,
   plumeCoreRef,
   plumeSpriteRef,
 }: {
   probeRef: React.RefObject<THREE.Group | null>;
   glowTex: THREE.CanvasTexture;
-  foilBumpTex: THREE.CanvasTexture;
-  shipSolarTex: THREE.CanvasTexture;
   plumeRef: React.RefObject<THREE.Mesh | null>;
   plumeCoreRef: React.RefObject<THREE.Mesh | null>;
   plumeSpriteRef: React.RefObject<THREE.Sprite | null>;
@@ -563,214 +643,205 @@ function SpaceProbe({
   const strobePortRef = useRef<THREE.Sprite>(null);
   const strobeStbdRef = useRef<THREE.Sprite>(null);
 
-  const dishGeometry = useMemo(() => {
-    const pts: THREE.Vector2[] = [];
-    for (let i = 0; i <= 18; i++) {
-      const t = i / 18;
-      const r = t * 0.44;
-      const y = r * r * 0.92;
-      pts.push(new THREE.Vector2(r, y));
-    }
-    const geo = new THREE.LatheGeometry(pts, 40);
-    geo.rotateX(Math.PI / 2);
+  // Sculpted angular stealth delta wing geometry
+  const wingGeo = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.moveTo(0.18, 0.24);
+    shape.lineTo(0.88, -0.06);
+    shape.lineTo(0.82, -0.34);
+    shape.lineTo(0.18, -0.44);
+    shape.closePath();
+
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.036,
+      bevelEnabled: true,
+      bevelThickness: 0.012,
+      bevelSize: 0.014,
+      bevelSegments: 2,
+    });
+    geo.rotateX(-Math.PI / 2);
+    geo.translate(0, 0.018, 0);
     return geo;
   }, []);
 
-  useEffect(() => () => dishGeometry.dispose(), [dishGeometry]);
+  // Angled twin-tail stabilizer fin geometry
+  const tailGeo = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0);
+    shape.lineTo(0.24, 0.28);
+    shape.lineTo(0.36, 0.26);
+    shape.lineTo(0.28, -0.02);
+    shape.closePath();
+
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.02,
+      bevelEnabled: true,
+      bevelThickness: 0.006,
+      bevelSize: 0.006,
+      bevelSegments: 1,
+    });
+    geo.rotateY(Math.PI / 2);
+    return geo;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      wingGeo.dispose();
+      tailGeo.dispose();
+    };
+  }, [wingGeo, tailGeo]);
 
   useFrame((state) => {
-    const blink = Math.sin(state.clock.elapsedTime * 3.6) > 0.65 ? 0.9 : 0.2;
+    const blink = Math.sin(state.clock.elapsedTime * 3.8) > 0.68 ? 0.92 : 0.2;
     if (strobePortRef.current) strobePortRef.current.material.opacity = blink;
     if (strobeStbdRef.current) strobeStbdRef.current.material.opacity = blink;
   });
 
   return (
-    <group ref={probeRef} scale={1.14}>
-      {/* Aft Ion Engine Halo Glow */}
-      <sprite ref={plumeSpriteRef} position={[0, 0, -0.78]} scale={[1.15, 1.15, 1]}>
+    <group ref={probeRef} scale={1.16}>
+      {/* Aft Main Engine Plasma Flare Halo */}
+      <sprite ref={plumeSpriteRef} position={[0, 0, -0.78]} scale={[1.25, 1.25, 1]}>
         <spriteMaterial
           map={glowTex}
           color="#7DD3D8"
           transparent
-          opacity={0.78}
+          opacity={0.82}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
         />
       </sprite>
 
-      {/* Outer Volumetric Plasma Cone */}
+      {/* Outer Main Plasma Exhaust Cone */}
       <mesh
         ref={plumeRef}
-        position={[0, 0, -0.74]}
+        position={[0, 0, -0.82]}
         rotation={[-Math.PI / 2, 0, 0]}
       >
-        <coneGeometry args={[0.135, 0.92, 20, 1, true]} />
+        <coneGeometry args={[0.145, 0.96, 20, 1, true]} />
         <meshBasicMaterial
           color="#7DD3D8"
           transparent
-          opacity={0.54}
+          opacity={0.56}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
           side={THREE.DoubleSide}
         />
       </mesh>
 
-      {/* Inner White-Hot Shock Core */}
+      {/* White-Hot Shock Core */}
       <mesh
         ref={plumeCoreRef}
-        position={[0, 0, -0.52]}
+        position={[0, 0, -0.62]}
         rotation={[-Math.PI / 2, 0, 0]}
       >
-        <coneGeometry args={[0.06, 0.46, 14, 1, true]} />
+        <coneGeometry args={[0.068, 0.5, 14, 1, true]} />
         <meshBasicMaterial
           color="#F5FDFF"
           transparent
-          opacity={0.88}
+          opacity={0.9}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
         />
       </mesh>
 
-      {/* Central Main Ion Engine Bell */}
-      <mesh position={[0, 0, -0.3]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.065, 0.115, 0.16, 20]} />
-        <meshStandardMaterial color="#334155" metalness={0.92} roughness={0.28} />
-      </mesh>
-      <mesh position={[0, 0, -0.365]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.105, 0.012, 8, 24]} />
-        <meshStandardMaterial color="#9CE3E7" emissive="#7DD3D8" emissiveIntensity={1.1} />
+      {/* Central Sculpted Stealth Fuselage Core */}
+      <mesh position={[0, 0, -0.02]} scale={[1.15, 0.62, 1]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.16, 0.24, 0.78, 8]} />
+        <meshStandardMaterial color="#1E2533" metalness={0.88} roughness={0.28} />
       </mesh>
 
-      {/* 4 Flanking Vernier RCS Thruster Nozzles */}
-      {[0, 1, 2, 3].map((i) => {
-        const ang = (i * Math.PI) / 2 + Math.PI / 4;
-        return (
-          <mesh
-            key={i}
-            position={[Math.cos(ang) * 0.145, Math.sin(ang) * 0.145, -0.27]}
-            rotation={[Math.PI / 2, 0, 0]}
-          >
-            <cylinderGeometry args={[0.022, 0.036, 0.08, 10]} />
-            <meshStandardMaterial color="#475569" metalness={0.88} roughness={0.32} />
-          </mesh>
-        );
-      })}
-
-      {/* Sculpted Aft Structural Bulkhead Ring */}
-      <mesh position={[0, 0, -0.2]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.21, 0.19, 0.07, 16]} />
-        <meshStandardMaterial color="#1E293B" metalness={0.85} roughness={0.32} />
+      {/* Sculpted Tapered Forward Nosecone */}
+      <mesh position={[0, -0.005, 0.58]} scale={[1.08, 0.52, 1]} rotation={[Math.PI / 2, 0, 0]}>
+        <coneGeometry args={[0.165, 0.46, 8]} />
+        <meshStandardMaterial color="#2A3346" metalness={0.86} roughness={0.26} />
       </mesh>
 
-      {/* Main Crinkled Gold-Foil MLI Thermal Bus Core */}
-      <mesh position={[0, 0, -0.02]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.19, 0.21, 0.34, 8]} />
+      {/* Tinted Golden-Iridium Cockpit Canopy (Quinjet / stealth fighter look) */}
+      <mesh position={[0, 0.088, 0.34]} scale={[0.76, 0.52, 1.42]}>
+        <sphereGeometry args={[0.16, 20, 14]} />
         <meshStandardMaterial
-          color="#CFA05C"
-          bumpMap={foilBumpTex}
-          bumpScale={0.028}
-          metalness={0.92}
-          roughness={0.38}
-          emissive="#3B240A"
-          emissiveIntensity={0.28}
+          color="#B5894F"
+          metalness={0.95}
+          roughness={0.14}
+          emissive="#1C4D58"
+          emissiveIntensity={0.48}
         />
       </mesh>
 
-      {/* Titanium Structural Rib Bands */}
-      {[-0.08, 0.06].map((z) => (
-        <mesh key={z} position={[0, 0, z]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.198, 0.01, 8, 24]} />
-          <meshStandardMaterial color="#94A3B8" metalness={0.9} roughness={0.24} />
+      {/* Dorsal Arc-Reactor Recessed Spine Conduit */}
+      <mesh position={[0, 0.12, -0.08]} rotation={[Math.PI / 2, 0, 0]}>
+        <boxGeometry args={[0.042, 0.44, 0.018]} />
+        <meshStandardMaterial
+          color="#E0F7FA"
+          emissive="#7DD3D8"
+          emissiveIntensity={1.55}
+        />
+      </mesh>
+
+      {/* Wing Armor Spine Shoulder Fairings */}
+      {[-1, 1].map((side) => (
+        <mesh
+          key={`spine-${side}`}
+          position={[side * 0.21, 0.045, -0.14]}
+          rotation={[0, side * -0.14, 0]}
+        >
+          <boxGeometry args={[0.11, 0.075, 0.62]} />
+          <meshStandardMaterial color="#334155" metalness={0.84} roughness={0.3} />
         </mesh>
       ))}
 
-      {/* Forward Avionics Collar & Star-Tracker Housing */}
-      <mesh position={[0, 0, 0.18]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.14, 0.175, 0.09, 16]} />
-        <meshStandardMaterial color="#E2E8F0" metalness={0.35} roughness={0.4} />
+      {/* Twin Stealth Delta Wings (Left & Right) */}
+      <mesh geometry={wingGeo} position={[0, -0.01, 0]}>
+        <meshStandardMaterial color="#252E40" metalness={0.86} roughness={0.32} />
       </mesh>
-      <mesh position={[0, 0.175, 0.11]}>
-        <boxGeometry args={[0.07, 0.06, 0.1]} />
-        <meshStandardMaterial color="#334155" metalness={0.78} roughness={0.35} />
-      </mesh>
-      <mesh position={[0, 0.18, 0.165]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.018, 0.018, 0.02, 12]} />
-        <meshStandardMaterial color="#7DD3D8" emissive="#7DD3D8" emissiveIntensity={1.2} />
+      <mesh geometry={wingGeo} position={[0, -0.01, 0]} scale={[-1, 1, 1]}>
+        <meshStandardMaterial color="#252E40" metalness={0.86} roughness={0.32} />
       </mesh>
 
-      {/* High-Gain Parabolic Dish Antenna */}
-      <mesh geometry={dishGeometry} position={[0, 0, 0.2]}>
-        <meshStandardMaterial
-          color="#ECEAE4"
-          metalness={0.25}
-          roughness={0.42}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-      <mesh position={[0, 0, 0.378]}>
-        <torusGeometry args={[0.44, 0.01, 8, 40]} />
-        <meshStandardMaterial color="#64748B" metalness={0.85} roughness={0.28} />
-      </mesh>
-
-      {/* Feed-horn tripod receiver cap */}
-      <mesh position={[0, 0, 0.42]}>
-        <cylinderGeometry args={[0.028, 0.042, 0.06, 12]} />
-        <meshStandardMaterial color="#1E293B" metalness={0.8} roughness={0.3} />
-      </mesh>
-      <mesh position={[0, 0, 0.46]}>
-        <sphereGeometry args={[0.028, 12, 12]} />
-        <meshStandardMaterial
-          color="#FFFFFF"
-          emissive="#7DD3D8"
-          emissiveIntensity={1.15}
-        />
-      </mesh>
-
-      {/* Tripod struts */}
-      {[0, 1, 2].map((i) => {
-        const ang = (i * Math.PI * 2) / 3;
-        return (
-          <mesh
-            key={i}
-            position={[Math.cos(ang) * 0.14, Math.sin(ang) * 0.14, 0.31]}
-            rotation={[Math.sin(ang) * 0.65, -Math.cos(ang) * 0.65, 0]}
-          >
-            <cylinderGeometry args={[0.008, 0.008, 0.31, 6]} />
-            <meshStandardMaterial color="#CBD5E1" metalness={0.85} roughness={0.28} />
-          </mesh>
-        );
-      })}
-
-      {/* Twin Articulated Dark-Silicon Solar Array Wings */}
+      {/* Wingtip VTOL Repulsor / Ducted Fan Nacelles with Glowing Rings */}
       {[-1, 1].map((side) => (
-        <group key={side} position={[side * 0.22, 0, -0.02]}>
-          {/* Hinge gimbal strut */}
-          <mesh position={[side * 0.08, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.016, 0.018, 0.16, 8]} />
-            <meshStandardMaterial color="#64748B" metalness={0.9} roughness={0.28} />
-          </mesh>
-          {/* Main solar panel wing */}
-          <mesh position={[side * 0.44, 0, 0]}>
-            <boxGeometry args={[0.58, 0.012, 0.26]} />
+        <group key={`nacelle-${side}`} position={[side * 0.84, 0, -0.18]}>
+          {/* Outer Titanium Duct Ring */}
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.145, 0.155, 0.12, 20, 1, true]} />
             <meshStandardMaterial
-              map={shipSolarTex}
-              metalness={0.72}
-              roughness={0.24}
-              emissive="#0C253A"
-              emissiveIntensity={0.35}
+              color="#475569"
+              metalness={0.9}
+              roughness={0.26}
+              side={THREE.DoubleSide}
             />
           </mesh>
-          {/* Wingtip navigation strobe */}
+          {/* Glowing Blue-White Repulsor Core Ring */}
+          <mesh position={[0, 0, -0.02]}>
+            <torusGeometry args={[0.115, 0.016, 8, 24]} />
+            <meshStandardMaterial
+              color="#FFFFFF"
+              emissive="#7DD3D8"
+              emissiveIntensity={1.6}
+            />
+          </mesh>
+          {/* Faint Repulsor Halo */}
+          <sprite position={[0, 0, -0.06]} scale={[0.45, 0.45, 1]}>
+            <spriteMaterial
+              map={glowTex}
+              color="#7DD3D8"
+              transparent
+              opacity={0.62}
+              blending={THREE.AdditiveBlending}
+              depthWrite={false}
+            />
+          </sprite>
+          {/* Nav Strobe */}
           <sprite
             ref={side < 0 ? strobePortRef : strobeStbdRef}
-            position={[side * 0.74, 0.02, 0]}
-            scale={[0.16, 0.16, 1]}
+            position={[side * 0.16, 0.04, 0]}
+            scale={[0.18, 0.18, 1]}
           >
             <spriteMaterial
               map={glowTex}
               color={side < 0 ? '#F59E0B' : '#7DD3D8'}
               transparent
-              opacity={0.7}
+              opacity={0.8}
               blending={THREE.AdditiveBlending}
               depthWrite={false}
             />
@@ -778,21 +849,138 @@ function SpaceProbe({
         </group>
       ))}
 
-      {/* Slender Magnetometer Boom extending diagonally */}
-      <mesh position={[0.18, 0.24, -0.14]} rotation={[0.25, 0, -0.62]}>
-        <cylinderGeometry args={[0.006, 0.009, 0.52, 6]} />
-        <meshStandardMaterial color="#B5BAC4" metalness={0.85} roughness={0.3} />
-      </mesh>
-      <mesh position={[0.33, 0.44, -0.18]}>
-        <sphereGeometry args={[0.024, 10, 10]} />
-        <meshStandardMaterial color="#F1F5F9" metalness={0.82} roughness={0.22} />
-      </mesh>
+      {/* Angled Twin-Tail Vertical Stabilizers */}
+      {[-1, 1].map((side) => (
+        <mesh
+          key={`tail-${side}`}
+          geometry={tailGeo}
+          position={[side * 0.2, 0.06, -0.26]}
+          rotation={[0, 0, side * -0.42]}
+        >
+          <meshStandardMaterial color="#1E293B" metalness={0.85} roughness={0.32} />
+        </mesh>
+      ))}
+
+      {/* Triple Rear Vectoring Thruster Nozzles */}
+      {[
+        { x: 0, r: 0.11, scale: 1 },
+        { x: -0.21, r: 0.068, scale: 0.8 },
+        { x: 0.21, r: 0.068, scale: 0.8 },
+      ].map((eng, i) => (
+        <group key={i} position={[eng.x, 0, -0.42]}>
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[eng.r * 0.78, eng.r, 0.14, 18]} />
+            <meshStandardMaterial color="#475569" metalness={0.92} roughness={0.24} />
+          </mesh>
+          <mesh position={[0, 0, -0.06]}>
+            <torusGeometry args={[eng.r * 0.82, 0.012, 8, 20]} />
+            <meshStandardMaterial
+              color="#E0F7FA"
+              emissive="#7DD3D8"
+              emissiveIntensity={1.5}
+            />
+          </mesh>
+        </group>
+      ))}
     </group>
   );
 }
 
-/** Realistic Ringed Gas Giant with storm bands, Cassini division, atmosphere rim & orbiting moon */
-function EducationWaypoint({
+/** 1. Earth — NIT Patna (B.Tech CSE) */
+function EarthWaypoint({
+  earthTex,
+  cloudsTex,
+  glowTex,
+  isActive,
+}: {
+  earthTex: THREE.CanvasTexture;
+  cloudsTex: THREE.CanvasTexture;
+  glowTex: THREE.CanvasTexture;
+  isActive: boolean;
+}) {
+  const earthRef = useRef<THREE.Mesh>(null);
+  const cloudsRef = useRef<THREE.Mesh>(null);
+  const moonPivotRef = useRef<THREE.Group>(null);
+  const rimUniforms = useMemo(
+    () => ({
+      uColor: { value: new THREE.Color('#66B5FF') },
+      uIntensity: { value: 0.92 },
+      uPower: { value: 2.35 },
+    }),
+    [],
+  );
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    if (earthRef.current) earthRef.current.rotation.y += dt * (isActive ? 0.18 : 0.09);
+    if (cloudsRef.current) cloudsRef.current.rotation.y += dt * (isActive ? 0.24 : 0.13);
+    if (moonPivotRef.current) moonPivotRef.current.rotation.y += dt * 0.45;
+  });
+
+  return (
+    <group>
+      <sprite scale={isActive ? [3.3, 3.3, 1] : [2.4, 2.4, 1]}>
+        <spriteMaterial
+          map={glowTex}
+          color="#4EA3FF"
+          transparent
+          opacity={isActive ? 0.42 : 0.24}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </sprite>
+
+      <group rotation={[0.41, 0, -0.15]}>
+        <mesh ref={earthRef}>
+          <sphereGeometry args={[0.56, 44, 30]} />
+          <meshStandardMaterial
+            map={earthTex}
+            roughness={0.58}
+            metalness={0.14}
+            emissive="#0C1C34"
+            emissiveIntensity={0.28}
+          />
+        </mesh>
+
+        {/* Swirling translucent cloud layer */}
+        <mesh ref={cloudsRef} scale={1.018}>
+          <sphereGeometry args={[0.56, 36, 24]} />
+          <meshStandardMaterial
+            map={cloudsTex}
+            transparent
+            opacity={0.78}
+            depthWrite={false}
+            roughness={0.9}
+          />
+        </mesh>
+
+        {/* Rayleigh blue atmosphere rim */}
+        <mesh scale={1.055}>
+          <sphereGeometry args={[0.56, 36, 22]} />
+          <shaderMaterial
+            vertexShader={ATMOSPHERE_RIM_VERTEX_SHADER}
+            fragmentShader={ATMOSPHERE_RIM_FRAGMENT_SHADER}
+            uniforms={rimUniforms}
+            transparent
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+          />
+        </mesh>
+
+        {/* Orbiting Moon */}
+        <group ref={moonPivotRef} rotation={[0.12, 0.9, 0]}>
+          <mesh position={[1.15, 0.08, 0]}>
+            <sphereGeometry args={[0.12, 20, 16]} />
+            <meshStandardMaterial color="#CBD2DC" roughness={0.85} metalness={0.05} />
+          </mesh>
+        </group>
+      </group>
+    </group>
+  );
+}
+
+/** 2. Ringed Gas Giant — DSA & Programming Fundamentals */
+function RingedGiantWaypoint({
   planetTex,
   ringTex,
   glowTex,
@@ -861,7 +1049,6 @@ function EducationWaypoint({
           />
         </mesh>
 
-        {/* Atmospheric Fresnel limb glow */}
         <mesh scale={1.048}>
           <sphereGeometry args={[0.48, 36, 22]} />
           <shaderMaterial
@@ -874,7 +1061,6 @@ function EducationWaypoint({
           />
         </mesh>
 
-        {/* Cassini-division rings */}
         <mesh geometry={ringGeo}>
           <meshBasicMaterial
             map={ringTex}
@@ -885,7 +1071,6 @@ function EducationWaypoint({
           />
         </mesh>
 
-        {/* Orbiting icy shepherd moon */}
         <group ref={moonPivotRef} rotation={[0.08, 0.6, 0]}>
           <mesh position={[1.38, 0.04, 0]}>
             <sphereGeometry args={[0.075, 16, 16]} />
@@ -897,7 +1082,212 @@ function EducationWaypoint({
   );
 }
 
-/** Realistic Modular Orbital Station for Work / Blockchain waypoints */
+/** 3. Oceanic Exoplanet with Connected Satellite Mesh — Full-Stack Web Engineering */
+function OceanWebPlanetWaypoint({
+  oceanTex,
+  glowTex,
+  isActive,
+}: {
+  oceanTex: THREE.CanvasTexture;
+  glowTex: THREE.CanvasTexture;
+  isActive: boolean;
+}) {
+  const spinRef = useRef<THREE.Mesh>(null);
+  const satRingRef = useRef<THREE.Group>(null);
+  const rimUniforms = useMemo(
+    () => ({
+      uColor: { value: new THREE.Color('#7DD3D8') },
+      uIntensity: { value: 0.85 },
+      uPower: { value: 2.4 },
+    }),
+    [],
+  );
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    if (spinRef.current) spinRef.current.rotation.y += dt * (isActive ? 0.2 : 0.1);
+    if (satRingRef.current) satRingRef.current.rotation.y -= dt * 0.42;
+  });
+
+  return (
+    <group>
+      <sprite scale={isActive ? [3.0, 3.0, 1] : [2.15, 2.15, 1]}>
+        <spriteMaterial
+          map={glowTex}
+          color="#7DD3D8"
+          transparent
+          opacity={isActive ? 0.4 : 0.22}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </sprite>
+
+      <mesh ref={spinRef}>
+        <sphereGeometry args={[0.5, 40, 28]} />
+        <meshStandardMaterial
+          map={oceanTex}
+          roughness={0.44}
+          metalness={0.22}
+          emissive="#103642"
+          emissiveIntensity={isActive ? 0.5 : 0.26}
+        />
+      </mesh>
+
+      <mesh scale={1.045}>
+        <sphereGeometry args={[0.5, 32, 20]} />
+        <shaderMaterial
+          vertexShader={ATMOSPHERE_RIM_VERTEX_SHADER}
+          fragmentShader={ATMOSPHERE_RIM_FRAGMENT_SHADER}
+          uniforms={rimUniforms}
+          transparent
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </mesh>
+
+      {/* Orbital satellite relay ring representing connected web infrastructure */}
+      <group ref={satRingRef} rotation={[0.48, 0.2, 0.32]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.82, 0.008, 6, 56]} />
+          <meshBasicMaterial color="#9CE3E7" transparent opacity={isActive ? 0.55 : 0.28} />
+        </mesh>
+        {[0, 1, 2, 3].map((i) => {
+          const ang = (i * Math.PI) / 2;
+          return (
+            <mesh
+              key={i}
+              position={[Math.cos(ang) * 0.82, 0, Math.sin(ang) * 0.82]}
+            >
+              <boxGeometry args={[0.06, 0.03, 0.06]} />
+              <meshStandardMaterial
+                color="#F0EEE9"
+                emissive="#7DD3D8"
+                emissiveIntensity={0.85}
+              />
+            </mesh>
+          );
+        })}
+      </group>
+    </group>
+  );
+}
+
+/** 4. Bioluminescent Neural Gas World — Machine Learning & Generative AI */
+function NeuralWorldWaypoint({
+  neuralTex,
+  glowTex,
+  isActive,
+}: {
+  neuralTex: THREE.CanvasTexture;
+  glowTex: THREE.CanvasTexture;
+  isActive: boolean;
+}) {
+  const spinRef = useRef<THREE.Mesh>(null);
+  const netRef = useRef<THREE.Group>(null);
+  const rimUniforms = useMemo(
+    () => ({
+      uColor: { value: new THREE.Color('#9CE3E7') },
+      uIntensity: { value: 0.92 },
+      uPower: { value: 2.2 },
+    }),
+    [],
+  );
+
+  // Delicate orbiting neural constellation nodes
+  const { nodePositions, linesObj } = useMemo(() => {
+    const pts: THREE.Vector3[] = [];
+    const rand = mulberry32(551);
+    for (let i = 0; i < 8; i++) {
+      const phi = Math.acos(1 - 2 * ((i + 0.5) / 8));
+      const theta = rand() * Math.PI * 2;
+      const r = 0.78 + rand() * 0.14;
+      pts.push(
+        new THREE.Vector3(
+          r * Math.sin(phi) * Math.cos(theta),
+          r * Math.cos(phi),
+          r * Math.sin(phi) * Math.sin(theta),
+        ),
+      );
+    }
+    const segs: THREE.Vector3[] = [];
+    for (let i = 0; i < pts.length; i++) {
+      const next = pts[(i + 1) % pts.length];
+      segs.push(pts[i], next);
+      if (i % 2 === 0) segs.push(pts[i], pts[(i + 3) % pts.length]);
+    }
+    const geo = new THREE.BufferGeometry().setFromPoints(segs);
+    const mat = new THREE.LineBasicMaterial({
+      color: '#7DD3D8',
+      transparent: true,
+      opacity: 0.36,
+    });
+    return { nodePositions: pts, linesObj: new THREE.LineSegments(geo, mat) };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      linesObj.geometry.dispose();
+      (linesObj.material as THREE.Material).dispose();
+    };
+  }, [linesObj]);
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    if (spinRef.current) spinRef.current.rotation.y += dt * (isActive ? 0.24 : 0.12);
+    if (netRef.current) netRef.current.rotation.y -= dt * 0.28;
+  });
+
+  return (
+    <group>
+      <sprite scale={isActive ? [3.2, 3.2, 1] : [2.3, 2.3, 1]}>
+        <spriteMaterial
+          map={glowTex}
+          color="#7DD3D8"
+          transparent
+          opacity={isActive ? 0.44 : 0.24}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </sprite>
+
+      <mesh ref={spinRef}>
+        <sphereGeometry args={[0.48, 40, 28]} />
+        <meshStandardMaterial
+          map={neuralTex}
+          roughness={0.5}
+          metalness={0.18}
+          emissive="#194B57"
+          emissiveIntensity={isActive ? 0.85 : 0.48}
+        />
+      </mesh>
+
+      <mesh scale={1.045}>
+        <sphereGeometry args={[0.48, 32, 20]} />
+        <shaderMaterial
+          vertexShader={ATMOSPHERE_RIM_VERTEX_SHADER}
+          fragmentShader={ATMOSPHERE_RIM_FRAGMENT_SHADER}
+          uniforms={rimUniforms}
+          transparent
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </mesh>
+
+      {/* Orbiting neural graph nodes & synaptic filament lines */}
+      <group ref={netRef}>
+        <primitive object={linesObj} />
+        {nodePositions.map((p, i) => (
+          <mesh key={i} position={p}>
+            <sphereGeometry args={[0.042, 10, 10]} />
+            <meshBasicMaterial color={i % 3 === 0 ? '#E8C59B' : '#9CE3E7'} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+}
+
+/** 5. Modular Orbital Space Station — Blockchain Technology & Architecture */
 function WorkStationWaypoint({
   solarTex,
   glowTex,
@@ -923,7 +1313,7 @@ function WorkStationWaypoint({
 
   return (
     <group>
-      <sprite scale={isActive ? [2.8, 2.8, 1] : [2.0, 2.0, 1]}>
+      <sprite scale={isActive ? [2.9, 2.9, 1] : [2.1, 2.1, 1]}>
         <spriteMaterial
           map={glowTex}
           color="#D4A574"
@@ -935,21 +1325,18 @@ function WorkStationWaypoint({
       </sprite>
 
       <group ref={stationRef} rotation={[0.24, 0.4, 0.12]}>
-        {/* Main horizontal truss spine */}
         <mesh rotation={[0, 0, Math.PI / 2]}>
-          <boxGeometry args={[0.055, 1.82, 0.055]} />
+          <boxGeometry args={[0.055, 1.88, 0.055]} />
           <meshStandardMaterial color="#94A3B8" metalness={0.86} roughness={0.32} />
         </mesh>
 
-        {/* Pressurized central habitat module */}
         <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.115, 0.115, 0.78, 18]} />
+          <cylinderGeometry args={[0.115, 0.115, 0.82, 18]} />
           <meshStandardMaterial color="#D8DCE3" metalness={0.65} roughness={0.32} />
         </mesh>
 
-        {/* Cross lab node */}
         <mesh>
-          <sphereGeometry args={[0.142, 18, 18]} />
+          <sphereGeometry args={[0.145, 18, 18]} />
           <meshStandardMaterial
             color="#E8C59B"
             metalness={0.75}
@@ -959,19 +1346,17 @@ function WorkStationWaypoint({
           />
         </mesh>
 
-        {/* Forward & aft docking collars */}
-        {[-0.41, 0.41].map((z) => (
+        {[-0.43, 0.43].map((z) => (
           <mesh key={z} position={[0, 0, z]} rotation={[Math.PI / 2, 0, 0]}>
             <cylinderGeometry args={[0.078, 0.095, 0.08, 14]} />
             <meshStandardMaterial color="#475569" metalness={0.84} roughness={0.3} />
           </mesh>
         ))}
 
-        {/* Twin Photovoltaic Solar Array Wing Pairs */}
-        {[-0.68, 0.68].map((x) => (
+        {[-0.7, 0.7].map((x) => (
           <group key={x} position={[x, 0, 0]}>
-            <mesh position={[0, 0.36, 0]}>
-              <boxGeometry args={[0.26, 0.6, 0.012]} />
+            <mesh position={[0, 0.37, 0]}>
+              <boxGeometry args={[0.26, 0.62, 0.012]} />
               <meshStandardMaterial
                 map={solarTex}
                 metalness={0.7}
@@ -980,8 +1365,8 @@ function WorkStationWaypoint({
                 emissiveIntensity={isActive ? 0.44 : 0.22}
               />
             </mesh>
-            <mesh position={[0, -0.36, 0]}>
-              <boxGeometry args={[0.26, 0.6, 0.012]} />
+            <mesh position={[0, -0.37, 0]}>
+              <boxGeometry args={[0.26, 0.62, 0.012]} />
               <meshStandardMaterial
                 map={solarTex}
                 metalness={0.7}
@@ -993,15 +1378,13 @@ function WorkStationWaypoint({
           </group>
         ))}
 
-        {/* Thermal Radiator fins */}
-        {[-0.24, 0.24].map((x) => (
+        {[-0.25, 0.25].map((x) => (
           <mesh key={x} position={[x, 0, -0.28]} rotation={[0.3, 0, 0]}>
             <boxGeometry args={[0.11, 0.012, 0.3]} />
             <meshStandardMaterial color="#E2E8F0" metalness={0.35} roughness={0.48} />
           </mesh>
         ))}
 
-        {/* Navigation beacon light */}
         <sprite ref={beaconRef} position={[0, 0.22, 0]} scale={[0.42, 0.42, 1]}>
           <spriteMaterial
             map={glowTex}
@@ -1017,202 +1400,81 @@ function WorkStationWaypoint({
   );
 }
 
-/** Sleek Orbital Launch Vehicle & Plasma Flare for Project Launch waypoints */
-function ProjectRocketWaypoint({
+/** 6. Interstellar Swirling Wormhole / Portal — Winner, CIL-iMIN Hackathon (1st Prize) */
+function WormholePortalWaypoint({
   glowTex,
   isActive,
 }: {
   glowTex: THREE.CanvasTexture;
   isActive: boolean;
 }) {
-  const flareRef = useRef<THREE.Sprite>(null);
-  const plumeRef = useRef<THREE.Mesh>(null);
+  const ringOuterRef = useRef<THREE.Mesh>(null);
+  const ringInnerRef = useRef<THREE.Mesh>(null);
+  const uniforms = useMemo(
+    () => ({
+      uTime: { value: 0 },
+      uActive: { value: isActive ? 1.0 : 0.25 },
+    }),
+    [],
+  );
 
-  useFrame((state) => {
-    const t = state.clock.elapsedTime;
-    const flicker = 0.88 + 0.12 * Math.sin(t * 14.0) + 0.06 * Math.cos(t * 23.0);
-    if (flareRef.current) {
-      const s = (isActive ? 2.1 : 1.35) * flicker;
-      flareRef.current.scale.set(s, s, 1);
-      flareRef.current.material.opacity = (isActive ? 0.74 : 0.44) * flicker;
-    }
-    if (plumeRef.current) {
-      plumeRef.current.scale.set(1, flicker, 1);
-    }
+  useFrame((state, delta) => {
+    const dt = Math.min(delta, 0.05);
+    uniforms.uTime.value = state.clock.elapsedTime;
+    uniforms.uActive.value += ((isActive ? 1.0 : 0.25) - uniforms.uActive.value) * Math.min(1, dt * 4);
+    if (ringOuterRef.current) ringOuterRef.current.rotation.z += dt * 0.24;
+    if (ringInnerRef.current) ringInnerRef.current.rotation.y -= dt * 0.38;
   });
 
   return (
-    <group rotation={[0.25, -0.35, -0.45]}>
-      <sprite ref={flareRef} position={[0, -0.52, 0]} scale={[1.7, 1.7, 1]}>
+    <group>
+      {/* Ambient golden-cyan lensing aura */}
+      <sprite scale={isActive ? [4.1, 4.1, 1] : [2.8, 2.8, 1]}>
         <spriteMaterial
           map={glowTex}
-          color="#7DD3D8"
+          color="#E8C96D"
           transparent
-          opacity={0.58}
+          opacity={isActive ? 0.38 : 0.22}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
         />
       </sprite>
 
-      <mesh ref={plumeRef} position={[0, -0.68, 0]} rotation={[Math.PI, 0, 0]}>
-        <coneGeometry args={[0.145, 0.86, 18, 1, true]} />
-        <meshBasicMaterial
-          color="#9CE3E7"
+      {/* Main swirling accretion vortex plane */}
+      <mesh>
+        <planeGeometry args={[2.55, 2.55]} />
+        <shaderMaterial
+          vertexShader={WORMHOLE_VERTEX_SHADER}
+          fragmentShader={WORMHOLE_FRAGMENT_SHADER}
+          uniforms={uniforms}
           transparent
-          opacity={isActive ? 0.72 : 0.42}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
           side={THREE.DoubleSide}
         />
       </mesh>
 
-      <mesh position={[0, -0.38, 0]} rotation={[Math.PI, 0, 0]}>
-        <coneGeometry args={[0.065, 0.36, 12, 1, true]} />
-        <meshBasicMaterial
-          color="#FFFFFF"
-          transparent
-          opacity={0.82}
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-        />
+      {/* Dark gravitational throat / event horizon */}
+      <mesh position={[0, 0, -0.02]}>
+        <sphereGeometry args={[0.31, 32, 24]} />
+        <meshBasicMaterial color="#020308" />
       </mesh>
 
-      {/* Ogive Payload Fairing */}
-      <mesh position={[0, 0.44, 0]}>
-        <coneGeometry args={[0.13, 0.36, 24]} />
-        <meshStandardMaterial color="#ECEEF2" metalness={0.38} roughness={0.28} />
-      </mesh>
-
-      {/* Carbon Interstage */}
-      <mesh position={[0, 0.22, 0]}>
-        <cylinderGeometry args={[0.13, 0.13, 0.09, 24]} />
-        <meshStandardMaterial color="#1E293B" metalness={0.82} roughness={0.32} />
-      </mesh>
-
-      {/* Metallic Cryogenic Fuselage */}
-      <mesh position={[0, -0.04, 0]}>
-        <cylinderGeometry args={[0.13, 0.12, 0.44, 24]} />
-        <meshStandardMaterial
-          color="#D1D8E0"
-          metalness={0.72}
-          roughness={0.26}
-          emissive="#163F47"
-          emissiveIntensity={isActive ? 0.48 : 0.22}
-        />
-      </mesh>
-
-      {/* 3 Clustered Engine Bells */}
-      {[0, 1, 2].map((i) => {
-        const ang = (i * Math.PI * 2) / 3;
-        return (
-          <mesh
-            key={i}
-            position={[Math.cos(ang) * 0.055, -0.29, Math.sin(ang) * 0.055]}
-          >
-            <cylinderGeometry args={[0.032, 0.045, 0.08, 12]} />
-            <meshStandardMaterial color="#334155" metalness={0.9} roughness={0.28} />
-          </mesh>
-        );
-      })}
-
-      {/* Stabilizing Fins */}
-      {[0, 1, 2, 3].map((i) => {
-        const ang = (i * Math.PI) / 2;
-        return (
-          <mesh
-            key={i}
-            position={[Math.cos(ang) * 0.155, -0.18, Math.sin(ang) * 0.155]}
-            rotation={[0, -ang, 0]}
-          >
-            <boxGeometry args={[0.11, 0.18, 0.016]} />
-            <meshStandardMaterial color="#334155" metalness={0.78} roughness={0.34} />
-          </mesh>
-        );
-      })}
-    </group>
-  );
-}
-
-/** Pulsing JWST-style Diffraction Star with photosphere granulation for Achievement waypoints */
-function AchievementStarWaypoint({
-  glowTex,
-  diffractionTex,
-  starTex,
-  isActive,
-}: {
-  glowTex: THREE.CanvasTexture;
-  diffractionTex: THREE.CanvasTexture;
-  starTex: THREE.CanvasTexture;
-  isActive: boolean;
-}) {
-  const spikeRef = useRef<THREE.Sprite>(null);
-  const haloRef = useRef<THREE.Sprite>(null);
-  const ringRef = useRef<THREE.Mesh>(null);
-  const ringInnerRef = useRef<THREE.Mesh>(null);
-  const coreRef = useRef<THREE.Mesh>(null);
-
-  useFrame((state, delta) => {
-    const dt = Math.min(delta, 0.05);
-    const pulse = 0.88 + 0.12 * Math.sin(state.clock.elapsedTime * 2.4);
-    if (spikeRef.current) {
-      const s = (isActive ? 3.25 : 2.3) * pulse;
-      spikeRef.current.scale.set(s, s, 1);
-      spikeRef.current.material.opacity = (isActive ? 0.96 : 0.74) * pulse;
-    }
-    if (haloRef.current) {
-      const h = (isActive ? 2.55 : 1.8) * pulse;
-      haloRef.current.scale.set(h, h, 1);
-    }
-    if (ringRef.current) ringRef.current.rotation.z += dt * 0.22;
-    if (ringInnerRef.current) ringInnerRef.current.rotation.y -= dt * 0.34;
-    if (coreRef.current) coreRef.current.rotation.y += dt * 0.18;
-  });
-
-  return (
-    <group>
-      <sprite ref={haloRef} scale={[2.2, 2.2, 1]}>
-        <spriteMaterial
-          map={glowTex}
-          color="#E8C96D"
-          transparent
-          opacity={isActive ? 0.56 : 0.36}
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-        />
-      </sprite>
-
-      <sprite ref={spikeRef} scale={[2.6, 2.6, 1]}>
-        <spriteMaterial
-          map={diffractionTex}
-          color="#F7E39E"
-          transparent
-          opacity={0.88}
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-        />
-      </sprite>
-
-      {/* Granulated photosphere core */}
-      <mesh ref={coreRef}>
-        <sphereGeometry args={[0.25, 28, 24]} />
-        <meshBasicMaterial map={starTex} color="#FFF9E6" />
-      </mesh>
-
-      {/* Dual tilted astrolabe halo rings */}
-      <mesh ref={ringRef} rotation={[1.15, 0.35, 0]}>
-        <torusGeometry args={[0.6, 0.011, 8, 64]} />
+      {/* Tilted Einstein-Rosen astrolabe gimbal rings */}
+      <mesh ref={ringOuterRef} rotation={[1.15, 0.25, 0]}>
+        <torusGeometry args={[0.88, 0.012, 8, 64]} />
         <meshBasicMaterial
           color="#E8C96D"
           transparent
-          opacity={isActive ? 0.72 : 0.35}
+          opacity={isActive ? 0.72 : 0.34}
         />
       </mesh>
-      <mesh ref={ringInnerRef} rotation={[0.45, 1.1, 0]}>
-        <torusGeometry args={[0.44, 0.008, 8, 56]} />
+      <mesh ref={ringInnerRef} rotation={[0.45, 0.9, 0]}>
+        <torusGeometry args={[0.66, 0.01, 8, 56]} />
         <meshBasicMaterial
-          color="#F7E39E"
+          color="#7DD3D8"
           transparent
-          opacity={isActive ? 0.5 : 0.22}
+          opacity={isActive ? 0.62 : 0.28}
         />
       </mesh>
     </group>
@@ -1252,17 +1514,16 @@ function FlightLogWorld({
   const plumeSpriteRef = useRef<THREE.Sprite>(null);
   const nextBeaconRef = useRef<THREE.Group>(null);
 
-  // Build procedural textures once and dispose cleanly on unmount
   const textures = useMemo(() => {
     return {
       glow: createSoftGlowTexture(),
-      diffraction: createDiffractionTexture(),
-      foilBump: createGoldFoilBumpTexture(),
-      shipSolar: createShipSolarTexture(),
+      earth: createEarthTexture(),
+      clouds: createEarthCloudsTexture(),
+      ocean: createOceanExoplanetTexture(),
+      neural: createNeuralWorldTexture(),
       planet: createRingedPlanetTexture(),
       ring: createSaturnRingTexture(),
       solar: createSolarPanelTexture(),
-      starTex: createStarPhotosphereTexture(),
       galaxyA: createSpiralGalaxyTexture(
         'rgba(255,212,162,0.58)',
         'rgba(125,180,224,0.22)',
@@ -1293,8 +1554,6 @@ function FlightLogWorld({
     };
   }, [textures]);
 
-  // Continuous helical CatmullRomCurve3 going TOP -> BOTTOM to match page scroll!
-  // t = 0 (y = 0) is NIT Patna -> t = 0.86 is CIL-iMIN Hackathon -> t = 1 is Next destination
   const {
     curve,
     innerTubeGeo,
@@ -1445,7 +1704,7 @@ function FlightLogWorld({
       probeRef.current.rotateZ(Math.sin(elapsed * 1.1) * 0.1);
     }
 
-    const thrustBoost = Math.min(1.5, 0.78 + vel * 2.4);
+    const thrustBoost = Math.min(1.5, 0.8 + vel * 2.4);
     if (plumeRef.current) {
       plumeRef.current.scale.set(
         0.95 + Math.sin(elapsed * 19) * 0.05,
@@ -1454,12 +1713,12 @@ function FlightLogWorld({
       );
     }
     if (plumeCoreRef.current) {
-      plumeCoreRef.current.scale.set(1, thrustBoost * 0.92, 1);
+      plumeCoreRef.current.scale.set(1, thrustBoost * 0.94, 1);
     }
     if (plumeSpriteRef.current) {
-      const sp = 0.95 * thrustBoost;
+      const sp = 0.98 * thrustBoost;
       plumeSpriteRef.current.scale.set(sp, sp, 1);
-      plumeSpriteRef.current.material.opacity = Math.min(0.95, 0.5 + vel * 1.5);
+      plumeSpriteRef.current.material.opacity = Math.min(0.95, 0.52 + vel * 1.5);
     }
 
     if (nextBeaconRef.current) {
@@ -1467,7 +1726,6 @@ function FlightLogWorld({
       nextBeaconRef.current.rotation.x = Math.sin(elapsed * 0.6) * 0.25;
     }
 
-    // Smooth camera descends downward alongside the probe from NIT Patna -> CIL-iMIN Hackathon
     const camXOffset = isMobile ? 0 : 1.75;
     const camZDist = isMobile ? 12.2 : 11.4;
     const focusY = -p * HELIX_HEIGHT;
@@ -1493,12 +1751,10 @@ function FlightLogWorld({
     <>
       <color attach="background" args={['#000000']} />
 
-      {/* Realistic deep-space directional + cyan rim lighting */}
-      <ambientLight intensity={0.42} color="#C7D2FE" />
-      <directionalLight position={[12, 14, 14]} intensity={2.0} color="#FFF4E0" />
-      <directionalLight position={[-12, -8, -6]} intensity={0.68} color="#7DD3D8" />
+      <ambientLight intensity={0.46} color="#C7D2FE" />
+      <directionalLight position={[12, 14, 14]} intensity={2.1} color="#FFF4E0" />
+      <directionalLight position={[-12, -8, -6]} intensity={0.72} color="#7DD3D8" />
 
-      {/* Non-interactive twinkling stars & distant spiral galaxies */}
       <DeepSpaceBackdrop
         isMobile={isMobile}
         galaxyTexA={textures.galaxyA}
@@ -1506,11 +1762,9 @@ function FlightLogWorld({
         galaxyTexC={textures.galaxyC}
       />
 
-      {/* Ephemeris axis and waypoint radial tethers */}
       <primitive object={axisLineObj} />
       <primitive object={tetherLineObj} />
 
-      {/* Dual-layer luminous helical trajectory ribbon */}
       <mesh geometry={outerTubeGeo}>
         <shaderMaterial
           vertexShader={HELIX_TUBE_VERTEX_SHADER}
@@ -1533,10 +1787,9 @@ function FlightLogWorld({
         />
       </mesh>
 
-      {/* Future dashed trajectory extension */}
       <primitive object={futureLineObj} />
 
-      {/* Next destination beacon */}
+      {/* Next destination beacon beyond the wormhole */}
       <group ref={nextBeaconRef} position={nextDestPos}>
         <mesh>
           <torusGeometry args={[0.56, 0.016, 10, 48]} />
@@ -1562,12 +1815,64 @@ function FlightLogWorld({
         </mesh>
       </group>
 
-      {/* Waypoints ordered top -> bottom along the helix */}
+      {/* Every milestone is now a distinctly unique world/structure */}
       {entries.map((entry, idx) => {
         const pos = waypointPositions[idx];
         const meta = WAYPOINT_META[entry.type];
         const isActive = idx === activeIndex;
-        const scale = isActive ? 1.15 : 0.92;
+        const scale = isActive ? 1.16 : 0.94;
+
+        let visual: React.ReactNode;
+        if (idx === 0) {
+          visual = (
+            <EarthWaypoint
+              earthTex={textures.earth}
+              cloudsTex={textures.clouds}
+              glowTex={textures.glow}
+              isActive={isActive}
+            />
+          );
+        } else if (idx === 1) {
+          visual = (
+            <RingedGiantWaypoint
+              planetTex={textures.planet}
+              ringTex={textures.ring}
+              glowTex={textures.glow}
+              isActive={isActive}
+            />
+          );
+        } else if (idx === 2) {
+          visual = (
+            <OceanWebPlanetWaypoint
+              oceanTex={textures.ocean}
+              glowTex={textures.glow}
+              isActive={isActive}
+            />
+          );
+        } else if (idx === 3) {
+          visual = (
+            <NeuralWorldWaypoint
+              neuralTex={textures.neural}
+              glowTex={textures.glow}
+              isActive={isActive}
+            />
+          );
+        } else if (idx === 4) {
+          visual = (
+            <WorkStationWaypoint
+              solarTex={textures.solar}
+              glowTex={textures.glow}
+              isActive={isActive}
+            />
+          );
+        } else {
+          visual = (
+            <WormholePortalWaypoint
+              glowTex={textures.glow}
+              isActive={isActive}
+            />
+          );
+        }
 
         return (
           <group
@@ -1586,53 +1891,22 @@ function FlightLogWorld({
             }}
           >
             <mesh rotation={[Math.PI / 2, 0, 0]}>
-              <torusGeometry args={[0.96, 0.008, 6, 52]} />
+              <torusGeometry args={[0.98, 0.008, 6, 52]} />
               <meshBasicMaterial
                 color={meta.accentHex}
                 transparent
                 opacity={isActive ? 0.48 : 0.14}
               />
             </mesh>
-
-            {entry.type === 'education' && (
-              <EducationWaypoint
-                planetTex={textures.planet}
-                ringTex={textures.ring}
-                glowTex={textures.glow}
-                isActive={isActive}
-              />
-            )}
-            {entry.type === 'work' && (
-              <WorkStationWaypoint
-                solarTex={textures.solar}
-                glowTex={textures.glow}
-                isActive={isActive}
-              />
-            )}
-            {entry.type === 'project' && (
-              <ProjectRocketWaypoint
-                glowTex={textures.glow}
-                isActive={isActive}
-              />
-            )}
-            {entry.type === 'achievement' && (
-              <AchievementStarWaypoint
-                glowTex={textures.glow}
-                diffractionTex={textures.diffraction}
-                starTex={textures.starTex}
-                isActive={isActive}
-              />
-            )}
+            {visual}
           </group>
         );
       })}
 
-      {/* Upgraded Cassini/Clipper-grade deep-space probe */}
-      <SpaceProbe
+      {/* Avengers / Quinjet-inspired stealth deep-space interceptor */}
+      <AvengersSpacecraft
         probeRef={probeRef}
         glowTex={textures.glow}
-        foilBumpTex={textures.foilBump}
-        shipSolarTex={textures.shipSolar}
         plumeRef={plumeRef}
         plumeCoreRef={plumeCoreRef}
         plumeSpriteRef={plumeSpriteRef}

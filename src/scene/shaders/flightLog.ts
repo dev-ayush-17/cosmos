@@ -142,3 +142,55 @@ export const STARFIELD_FRAGMENT_SHADER = /* glsl */ `
     gl_FragColor = vec4(col, alpha);
   }
 `;
+
+/** Swirling Interstellar-style wormhole / portal accretion vortex shader */
+export const WORMHOLE_VERTEX_SHADER = /* glsl */ `
+  varying vec2 vUv;
+
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+export const WORMHOLE_FRAGMENT_SHADER = /* glsl */ `
+  uniform float uTime;
+  uniform float uActive;
+
+  varying vec2 vUv;
+
+  void main() {
+    vec2 p = vUv * 2.0 - 1.0;
+    float r = length(p);
+    float angle = atan(p.y, p.x);
+
+    // Gravitational swirl twisting stronger near the event horizon
+    float swirl = angle + 4.8 / (r + 0.24) - uTime * 2.2;
+    float bands1 = sin(swirl * 3.0 + r * 14.0 - uTime * 2.6) * 0.5 + 0.5;
+    float bands2 = sin(swirl * 6.0 - r * 20.0 + uTime * 1.9) * 0.5 + 0.5;
+    float streak = pow(bands1 * 0.65 + bands2 * 0.35, 1.9);
+
+    // Smooth aperture: dark void center, blazing photon ring, fading outer accretion disc
+    float photonRing = exp(-pow((r - 0.36) * 11.5, 2.0));
+    float innerFade = smoothstep(0.24, 0.35, r);
+    float outerFade = 1.0 - smoothstep(0.45, 0.98, r);
+
+    vec3 colCore = vec3(1.0, 0.96, 0.84);   // White-hot photon ring
+    vec3 colAmber = vec3(0.92, 0.72, 0.36); // Warm gold-ochre accretion
+    vec3 colCyan = vec3(0.42, 0.82, 0.88);  // Cool relativistic blue-shift
+
+    float mixShift = smoothstep(0.32, 0.76, r);
+    vec3 swirlCol = mix(colAmber, colCyan, mixShift * 0.68 + 0.16 * sin(angle * 2.0 + uTime));
+    vec3 color = swirlCol * (0.55 + 1.15 * streak) + colCore * photonRing * 1.45;
+
+    float intensity = 0.78 + 0.42 * uActive;
+    float alpha = (innerFade * outerFade * (0.38 + 0.62 * streak) + photonRing * 0.95) * intensity;
+
+    // Soft bright pinhole star at exact center of the portal throat
+    float throat = exp(-r * r * 55.0) * 0.45;
+    color += vec3(0.75, 0.92, 1.0) * throat;
+    alpha = clamp(alpha + throat, 0.0, 1.0);
+
+    gl_FragColor = vec4(color, alpha);
+  }
+`;
