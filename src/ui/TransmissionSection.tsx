@@ -39,25 +39,25 @@ const ZERO_G_SLOTS: Record<
   { posClass: string; driftClass: string; duration: string; delay: string }
 > = {
   github: {
-    posClass: 'top-[6%] left-[12%] lg:left-[24%]',
+    posClass: 'top-[10%] left-[14%] lg:left-[18%]',
     driftClass: 'zero-g-a',
     duration: '8.4s',
     delay: '0s',
   },
   linkedin: {
-    posClass: 'top-[18%] right-[6%] lg:right-[2%]',
+    posClass: 'top-[8%] right-[12%] lg:right-[8%]',
     driftClass: 'zero-g-b',
     duration: '9.8s',
     delay: '-2.2s',
   },
   instagram: {
-    posClass: 'bottom-[14%] left-[22%] lg:left-[38%]',
+    posClass: 'bottom-[12%] left-[22%] lg:left-[28%]',
     driftClass: 'zero-g-c',
     duration: '10.6s',
     delay: '-4.1s',
   },
   telegram: {
-    posClass: 'bottom-[24%] right-[12%] lg:right-[8%]',
+    posClass: 'bottom-[16%] right-[14%] lg:right-[10%]',
     driftClass: 'zero-g-d',
     duration: '9.1s',
     delay: '-1.5s',
@@ -365,7 +365,7 @@ export function TransmissionSection() {
                 };
 
                 const iconClasses =
-                  'group relative flex h-16 w-16 flex-col items-center justify-center rounded-full border border-[#F0EEE9]/16 bg-[#07090E]/70 text-[#D4D8E0] backdrop-blur-md transition-all duration-300 hover:scale-110 hover:border-[#7DD3D8]/65 hover:text-[#F0EEE9] hover:[animation-play-state:paused] focus-visible:border-[#7DD3D8] focus-visible:text-[#F0EEE9] focus-visible:[animation-play-state:paused] sm:h-[4.5rem] sm:w-[4.5rem]';
+                  'group absolute flex h-16 w-16 flex-col items-center justify-center rounded-full border border-[#F0EEE9]/16 bg-[#07090E]/70 text-[#D4D8E0] backdrop-blur-md transition-all duration-300 hover:scale-110 hover:border-[#7DD3D8]/65 hover:text-[#F0EEE9] hover:[animation-play-state:paused] focus-visible:border-[#7DD3D8] focus-visible:text-[#F0EEE9] focus-visible:[animation-play-state:paused] sm:h-[4.5rem] sm:w-[4.5rem]';
 
                 if (profile.href) {
                   return (
@@ -377,7 +377,7 @@ export function TransmissionSection() {
                       aria-label={profile.label}
                       title={profile.label}
                       style={style}
-                      className={`absolute ${slot.posClass} ${slot.driftClass} ${iconClasses}`}
+                      className={`${slot.posClass} ${slot.driftClass} ${iconClasses}`}
                     >
                       <SocialLucideIcon id={profile.id} />
                       <span className="sr-only">{profile.label}</span>
@@ -393,7 +393,7 @@ export function TransmissionSection() {
                     aria-label={`${profile.label} (link pending)`}
                     title={`${profile.label} — add URL in src/data/transmission.ts`}
                     style={style}
-                    className={`absolute cursor-default opacity-80 ${slot.posClass} ${slot.driftClass} ${iconClasses}`}
+                    className={`cursor-default opacity-80 ${slot.posClass} ${slot.driftClass} ${iconClasses}`}
                   >
                     <SocialLucideIcon id={profile.id} />
                     <span className="pointer-events-none absolute -bottom-6 text-[11px] font-medium text-[#7C8494] opacity-0 transition-opacity duration-200 group-hover:opacity-100">
