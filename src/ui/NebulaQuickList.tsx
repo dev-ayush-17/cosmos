@@ -1,33 +1,26 @@
 import type { Project } from '../data/portfolio';
 
-export interface SpiralArmQuickListProps {
+export interface NebulaQuickListProps {
   projects: Project[];
   onInspectProject: (project: Project, trigger: HTMLButtonElement | null) => void;
-  fallbackNotice?: boolean;
 }
 
-export function SpiralArmQuickList({
+export function NebulaQuickList({
   projects,
   onInspectProject,
-  fallbackNotice = false,
-}: SpiralArmQuickListProps) {
+}: NebulaQuickListProps) {
   return (
     <div className="mx-auto w-full max-w-6xl px-5 py-20 sm:px-8 md:py-24">
       <div className="max-w-xl">
         <h2
-          id="spiral-arm-heading"
+          id="nebula-heading"
           className="font-display text-3xl font-medium tracking-tight text-[#F0EEE9] text-balance sm:text-4xl"
         >
-          Spiral arm
+          Nebula
         </h2>
         <p className="mt-3 text-sm leading-relaxed text-[#9CA3AF] sm:text-base">
-          Five systems along the outer arc, listed for quick reading.
+          Five systems listed for quick reading.
         </p>
-        {fallbackNotice && (
-          <p className="mt-3 border-l-2 border-[#D4A574]/70 pl-3 text-xs leading-relaxed text-[#D4A574]">
-            Interactive 3D view is unavailable on this device. All system reports remain available below.
-          </p>
-        )}
       </div>
 
       <ol className="mt-12 border-t border-[#F0EEE9]/12">
