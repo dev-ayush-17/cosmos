@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, Minus, Square, Star, X } from 'lucide-react';
+import { TelemetryBackdrop } from './TelemetryBackdrop';
 import type {
   TelemetryData,
   TelemetrySignalDay,
@@ -193,7 +194,7 @@ function HeartbeatMonitor({
     : null;
 
   return (
-    <div className="flex items-center gap-4 border border-[#34D399]/20 bg-[#0A1014] px-4 py-2.5 shadow-[0_0_24px_rgba(52,211,153,0.06)]">
+    <div className="flex items-center gap-4 border border-[#34D399]/25 bg-[#060A10]/65 px-4 py-2.5 shadow-[0_0_24px_rgba(52,211,153,0.08)] backdrop-blur-md">
       <div className="flex items-center gap-2.5">
         <span className="relative flex h-2 w-2 shrink-0">
           <span
@@ -312,7 +313,7 @@ function SignalStripChart({
   const last = coords[coords.length - 1];
 
   return (
-    <div className="mb-8 border border-[#F0EEE9]/10 bg-[#080A0D] p-5 sm:p-7">
+    <div className="mb-8 border border-[#F0EEE9]/12 bg-[#06090F]/65 p-5 backdrop-blur-md sm:p-7">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-4">
         <div className="flex items-baseline gap-3">
           <span className="font-display text-2xl font-medium text-[#E6E4DF] tabular-nums sm:text-3xl">
@@ -630,19 +631,12 @@ export function LiveTelemetrySection() {
   return (
     <section
       id="telemetry"
-      className="relative overflow-hidden border-t border-[#F0EEE9]/12 bg-black py-24 sm:py-32"
+      className="relative overflow-hidden border-t border-[#F0EEE9]/12 bg-[#010205] py-24 sm:py-32"
       aria-labelledby="telemetry-heading"
     >
-      {/* Subtle aurora backdrop glow for liveliness */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[420px] opacity-20"
-        style={{
-          background:
-            'radial-gradient(ellipse 55% 60% at 18% 0%, rgba(56,189,248,0.28), transparent 70%), radial-gradient(ellipse 45% 55% at 85% 10%, rgba(52,211,153,0.22), transparent 72%)',
-        }}
-      />
-      <div className="relative mx-auto max-w-6xl px-5 sm:px-8">
+      {/* Full-section animated universe starfield & aurora nebula wash */}
+      <TelemetryBackdrop />
+      <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8">
         {/* Header with subtle heartbeat monitor */}
         <div className="mb-12 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -710,7 +704,7 @@ export function LiveTelemetrySection() {
           {/* Left: Authentic Linux Terminal */}
           {hasTransmissions && (
             <div
-              className={`flex flex-col overflow-hidden rounded-md border border-[#2B313B] bg-[#0B0E13] ${
+              className={`flex flex-col overflow-hidden rounded-md border border-[#30363D]/80 bg-[#070B12]/72 shadow-[0_20px_60px_rgba(0,0,0,0.45)] backdrop-blur-md ${
                 hasSystems ? 'lg:col-span-7' : 'lg:col-span-12'
               }`}
             >
@@ -803,7 +797,7 @@ export function LiveTelemetrySection() {
           {/* Right: Active Systems — Realistic Repository Manifest */}
           {hasSystems && (
             <div
-              className={`flex flex-col border border-[#F0EEE9]/12 bg-[#090D14] ${
+              className={`flex flex-col border border-[#F0EEE9]/12 bg-[#070B12]/68 shadow-[0_20px_60px_rgba(0,0,0,0.38)] backdrop-blur-md ${
                 hasTransmissions ? 'lg:col-span-5' : 'lg:col-span-12'
               }`}
             >
@@ -933,7 +927,7 @@ export function LiveTelemetrySection() {
 
         {/* Bottom Row: Overall Language Composition (Radial Ring + Ranked Precision Table) */}
         {hasLanguages && (
-          <div className="mt-6 border border-[#F0EEE9]/12 bg-[#090D14] p-5 sm:p-8">
+          <div className="mt-6 border border-[#F0EEE9]/12 bg-[#070B12]/68 p-5 shadow-[0_20px_60px_rgba(0,0,0,0.38)] backdrop-blur-md sm:p-8">
             <div className="mb-8 flex flex-wrap items-baseline justify-between gap-3 border-b border-[#F0EEE9]/8 pb-4">
               <div>
                 <h3 className="font-display text-base font-medium text-[#E6E4DF]">
