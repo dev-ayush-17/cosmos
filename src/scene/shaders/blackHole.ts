@@ -160,44 +160,43 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
     float swirl = time * omega * 0.65 + log(max(r, 0.1)) * 5.4;
     vec2 rotXz = rot2(swirl) * hit.xz;
 
-    // Multi-scale turbulent filaments + crisp glowing concentric plasma rings
-    float nMacro = fbm4(rotXz * 0.44 + vec2(time * 0.018, -time * 0.012));
-    float nFine  = fbm4(rotXz * 1.62 - vec2(nMacro * 1.55, -time * 0.035));
+    // Smooth, radiant, silky plasma streams (neater harmonic rings, less noisy grain)
+    float nMacro = fbm4(rotXz * 0.36 + vec2(time * 0.016, -time * 0.010));
+    float nFine  = fbm4(rotXz * 1.22 - vec2(nMacro * 1.15, -time * 0.028));
 
-    float band1 = 0.56 + 0.44 * sin(r * 6.8 + nMacro * 3.8);
-    float band2 = 0.64 + 0.36 * sin(r * 14.5 - nFine * 3.2);
-    float band3 = 0.78 + 0.22 * sin(r * 26.0 + nMacro * 2.1);
-    float filaments = mix(0.36, 1.32, nFine) * mix(0.50, 1.32, nMacro) * band1 * band2 * band3;
+    float band1 = 0.62 + 0.38 * sin(r * 6.2 + nMacro * 2.8);
+    float band2 = 0.72 + 0.28 * sin(r * 13.0 - nFine * 2.2);
+    float band3 = 0.84 + 0.16 * sin(r * 23.0 + nMacro * 1.4);
+    float filaments = mix(0.48, 1.38, nFine) * mix(0.60, 1.34, nMacro) * band1 * band2 * band3;
 
-    // Relativistic Doppler beaming (approaching side brighter & crisp white-gold)
+    // Relativistic Doppler beaming (approaching side glows luminous white-gold & ice cyan)
     vec3 tangent = safeNormalize(vec3(-hit.z, 0.0, hit.x), vec3(1.0, 0.0, 0.0));
     float cosTheta = dot(tangent, -rd);
-    float beta = 0.44 / sqrt(max(r / RS, 1.25));
-    float gFactor = clamp(1.0 + beta * cosTheta, 0.62, 1.48);
-    float doppler = gFactor * gFactor * gFactor * 0.96;
+    float beta = 0.42 / sqrt(max(r / RS, 1.25));
+    float gFactor = clamp(1.0 + beta * cosTheta, 0.66, 1.46);
+    float doppler = gFactor * gFactor * gFactor * 1.02;
 
-    // Bright, magnetic, realistic Gargantua plasma palette
-    vec3 incand    = vec3(1.25, 1.15, 1.02); // Blazing starlight ivory core
-    vec3 champGold = vec3(1.06, 0.84, 0.54); // Rich champagne gold
-    vec3 solarOch  = vec3(0.86, 0.54, 0.29); // Luminous solar ochre
-    vec3 deepEmber = vec3(0.28, 0.13, 0.06); // Deep cooled outer plasma
-    vec3 coolEdge  = vec3(0.76, 0.92, 1.00); // Approaching relativistic blueshift
+    // Bright, crisp, magnetic Interstellar plasma palette
+    vec3 incand    = vec3(1.42, 1.31, 1.16); // Blazing starlight ivory core
+    vec3 champGold = vec3(1.22, 0.96, 0.60); // Bright champagne gold
+    vec3 solarOch  = vec3(0.95, 0.59, 0.31); // Vibrant composed solar ochre
+    vec3 deepEmber = vec3(0.32, 0.15, 0.07); // Smooth warm outer fade
+    vec3 coolEdge  = vec3(0.78, 0.93, 1.00); // Clean approaching blueshift
 
     vec3 col = mix(incand, champGold, smoothstep(0.0, 0.24, rNorm));
-    col = mix(col, solarOch, smoothstep(0.20, 0.58, rNorm));
-    col = mix(col, deepEmber, smoothstep(0.52, 0.96, rNorm));
+    col = mix(col, solarOch, smoothstep(0.20, 0.56, rNorm));
+    col = mix(col, deepEmber, smoothstep(0.50, 0.96, rNorm));
 
-    float blueShift = smoothstep(0.24, 0.94, cosTheta) * (1.0 - smoothstep(0.0, 0.34, rNorm));
-    col = mix(col, coolEdge * 1.18, blueShift * 0.26);
+    float blueShift = smoothstep(0.20, 0.92, cosTheta) * (1.0 - smoothstep(0.0, 0.36, rNorm));
+    col = mix(col, coolEdge * 1.28, blueShift * 0.32);
 
-    // Extra luminous inner plasma ring + continuous bright arch parity across crossings
-    float iscoRing = exp(-rNorm * 11.0) * 1.95;
-    float orderBoost = crossingCount == 0 ? 1.05 : (crossingCount == 1 ? 1.12 : 0.85);
+    // Bright continuous inner plasma ring hugging the event horizon
+    float iscoRing = exp(-rNorm * 10.0) * 2.25;
+    float orderBoost = crossingCount == 0 ? 1.00 : (crossingCount == 1 ? 1.18 : 0.90);
 
-    // Optically translucent front belt (max alpha ~0.82) so the unbroken photon ring
-    // glows continuously behind the crossing stream — unifying the black hole into ONE object!
-    float alpha = clamp(profile * mix(0.40, 0.88, filaments) * 0.82, 0.0, 0.82);
-    vec3 emission = col * profile * filaments * doppler * (1.0 + iscoRing) * orderBoost * 1.55;
+    // Slightly softer front opacity so the unbroken spherical photon ring reads clearly underneath
+    float alpha = clamp(profile * mix(0.36, 0.80, filaments) * 0.72, 0.0, 0.72);
+    vec3 emission = col * profile * filaments * doppler * (1.0 + iscoRing) * orderBoost * 1.65;
 
     return vec4(emission, alpha);
   }
@@ -214,8 +213,8 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
     float portraitPullback = max(1.0, 1.42 / max(aspect.x, 0.46));
     float camDist = (22.5 + uScroll * 4.5) * portraitPullback;
     float yaw = -0.14 + uMouse.x * 0.30 * motionScale + time * 0.012;
-    // Low near-equatorial pitch keeps upper & lower gravitationally lensed arches balanced
-    float pitch = 0.042 + uMouse.y * 0.12 * motionScale + uScroll * 0.06;
+    // Crisp balanced horizontal symmetry (~0.5° tilt -> EQUAL upper & lower arches!)
+    float pitch = 0.008 + uMouse.y * 0.12 * motionScale + uScroll * 0.05;
 
     vec3 ro = vec3(
       sin(yaw) * cos(pitch) * camDist,
@@ -242,6 +241,7 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
     float minR = 100.0;
     bool hitHorizon = false;
     int crossings = 0;
+    float sheathGlow = 0.0;
 
     // Pure smooth 130-step RK2 geodesic integration (constant RS -> ZERO seam tear!)
     for (int i = 0; i < 130; i++) {
@@ -278,6 +278,17 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
       dir = safeNormalize(dir + aMid * hScale, dir);
       pos += dirMid * hScale;
 
+      // Soft analytical volumetric plasma sheath around y=0 (zero FBM, zero banding!)
+      // Gives the front belt soft Interstellar thickness instead of a razor-wire cut.
+      float rMidXZ = length(posMid.xz);
+      if (rMidXZ > DISK_INNER * 0.92 && rMidXZ < DISK_OUTER * 1.02) {
+        float rn = clamp((rMidXZ - DISK_INNER * 0.92) / (DISK_OUTER - DISK_INNER * 0.92), 0.0, 1.0);
+        float radialW = smoothstep(0.0, 0.12, rn) * pow(max(1.0 - rn, 0.0), 1.75);
+        float halfH = mix(0.24, 0.52, rn);
+        float dy = posMid.y / halfH;
+        sheathGlow += exp(-dy * dy) * radialW * hScale * 0.19;
+      }
+
       // Exact analytic equatorial plane crossing (zero double-counting on y == 0.0)
       if (((prevY > 0.0 && pos.y <= 0.0) || (prevY < 0.0 && pos.y >= 0.0)) && abs(prevY - pos.y) > 1e-6 && crossings < 3) {
         float tHit = clamp(prevY / (prevY - pos.y), 0.0, 1.0);
@@ -292,6 +303,9 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
       }
     }
 
+    // Add silky golden-ivory volumetric plasma mist wrapping the front disk & arches
+    accum += mix(vec3(0.95, 0.72, 0.44), vec3(1.12, 1.02, 0.88), clamp(sheathGlow * 0.45, 0.0, 1.0)) * min(sheathGlow, 1.45) * 0.58;
+
     float deflection = length(dir - initialDir);
 
     // Rich warped starfield strictly outside event horizon
@@ -299,23 +313,21 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
       accum += starfield(dir, deflection, time) * transmittance;
     }
 
-    // Blazing unbroken relativistic double photon ring wrapping the entire shadow!
-    // Applied softly across the full photon sphere (even behind the translucent front belt)
-    // so the event horizon reads unmistakably as ONE continuous sphere of bent light.
+    // Blazing unbroken relativistic double photon ring wrapping the ENTIRE sphere!
     float photonDist1 = abs(minR - RS * 1.50);
     float photonDist2 = abs(minR - RS * 1.62);
-    float ring1 = exp(-photonDist1 * 28.0) * smoothstep(RS * 1.02, RS * 1.15, minR);
-    float ring2 = exp(-photonDist2 * 14.0) * smoothstep(RS * 1.05, RS * 1.24, minR) * 0.42;
-    vec3 ringColor = vec3(1.06, 0.98, 0.87);
-    float ringMask = hitHorizon ? 0.0 : (0.35 + 0.65 * transmittance);
-    accum += ringColor * (ring1 * 1.45 + ring2) * ringMask;
+    float ring1 = exp(-photonDist1 * 30.0) * smoothstep(RS * 1.02, RS * 1.15, minR);
+    float ring2 = exp(-photonDist2 * 14.0) * smoothstep(RS * 1.05, RS * 1.24, minR) * 0.48;
+    vec3 ringColor = vec3(1.14, 1.04, 0.92);
+    float ringMask = hitHorizon ? 0.0 : (0.58 + 0.42 * transmittance);
+    accum += ringColor * (ring1 * 1.68 + ring2) * ringMask;
 
     // Warm golden optical bloom / gravitational corona wrapping the entire object
-    float corona = exp(-max(minR - RS * 1.50, 0.0) * 1.65) * 0.16;
-    accum += vec3(0.92, 0.70, 0.44) * corona * (hitHorizon ? 0.0 : (0.45 + 0.55 * transmittance));
+    float corona = exp(-max(minR - RS * 1.50, 0.0) * 1.55) * 0.22;
+    accum += vec3(0.96, 0.74, 0.46) * corona * (hitHorizon ? 0.0 : (0.52 + 0.48 * transmittance));
 
     // Subtle lift + ACES filmic tonemap (vivid luminous plasma rings, crisp #000000 shadow)
-    accum = max(accum * 1.18, 0.0);
+    accum = max(accum * 1.28, 0.0);
     accum = (accum * (2.51 * accum + 0.03)) / (accum * (2.43 * accum + 0.59) + 0.14);
     accum = clamp(accum, 0.0, 1.0);
 

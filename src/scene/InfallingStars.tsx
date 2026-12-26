@@ -149,7 +149,7 @@ export function InfallingStars({
 
       const camDist = (22.5 + scrollRef.current * 4.5) * portraitPullback;
       const yaw = -0.14 + pointerCurrentRef.current.x * 0.30 * motionScale + time * 0.012;
-      const pitch = 0.042 + pointerCurrentRef.current.y * 0.12 * motionScale + scrollRef.current * 0.06;
+      const pitch = 0.008 + pointerCurrentRef.current.y * 0.12 * motionScale + scrollRef.current * 0.05;
 
       camPos.set(
         Math.sin(yaw) * Math.cos(pitch) * camDist,
