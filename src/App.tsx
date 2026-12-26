@@ -6,6 +6,7 @@ import {
   type Project,
 } from './data/portfolio';
 import { HudHeader } from './ui/HudHeader';
+import { FlightLogSection } from './ui/FlightLogSection';
 import { NebulaQuickList } from './ui/NebulaQuickList';
 import { NebulaStage } from './ui/NebulaStage';
 import { ScanReport } from './ui/ScanReport';
@@ -223,6 +224,9 @@ export default function App() {
             quickView={quickView}
             onInspectProject={handleInspectProject}
           />
+
+          {/* Flight Log — helical trajectory with Voyager-style probe and waypoints */}
+          <FlightLogSection quickView={quickView} />
 
           <div className="mx-auto max-w-6xl px-5 sm:px-8">
             {/* Contact */}
