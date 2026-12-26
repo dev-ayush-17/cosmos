@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import type { Project } from '../data/portfolio';
+import { DESKTOP_STAR_COORDS } from '../data/nebulaLayout';
 import { NEBULA_FRAGMENT_SHADER, NEBULA_VERTEX_SHADER } from './shaders/nebula';
 import { SceneErrorBoundary } from './SceneErrorBoundary';
 
@@ -14,30 +16,38 @@ function getInitialReducedMotion(): boolean {
 // Persist WebGL unavailability across Quick view toggles to avoid repeated error logs
 let webglUnavailableCached = false;
 
-const targetColorScratch = new THREE.Color('#7dd3d8');
-
 interface NebulaPlaneProps {
+  projects: Project[];
   reducedMotion: boolean;
-  focusUvRef: React.MutableRefObject<{ x: number; y: number }>;
-  focusStrengthRef: React.MutableRefObject<number>;
-  focusHexRef: React.MutableRefObject<string>;
-  focusVersion: number;
+  focusIndex: number | null;
   pointerTargetRef: React.MutableRefObject<{ x: number; y: number }>;
 }
 
 function NebulaPlane({
+  projects,
   reducedMotion,
-  focusUvRef,
-  focusStrengthRef,
-  focusHexRef,
-  focusVersion,
+  focusIndex,
   pointerTargetRef,
 }: NebulaPlaneProps) {
   const { size, gl, invalidate } = useThree();
   const pointerCurrentRef = useRef({ x: 0, y: 0 });
-  const focusUvCurrentRef = useRef({ x: 0.5, y: 0.5 });
-  const focusStrengthCurrentRef = useRef(0);
-  const lastHexRef = useRef('#7dd3d8');
+  const focusStrengthRef = useRef(0);
+  const activeFocusIndexRef = useRef(-1);
+
+  const initialStarUvs = useMemo(
+    () =>
+      DESKTOP_STAR_COORDS.map((c) => new THREE.Vector2(c.x, 1.0 - c.y)),
+    [],
+  );
+
+  const initialStarColors = useMemo(
+    () =>
+      Array.from({ length: 5 }, (_, i) => {
+        const hex = projects[i]?.accentHex ?? '#7DD3D8';
+        return new THREE.Color(hex);
+      }),
+    [projects],
+  );
 
   const geometry = useMemo(() => new THREE.PlaneGeometry(2, 2), []);
   const material = useMemo(
@@ -51,19 +61,35 @@ function NebulaPlane({
           uTime: { value: 0 },
           uResolution: { value: new THREE.Vector2(1, 1) },
           uMouse: { value: new THREE.Vector2(0, 0) },
-          uFocusUv: { value: new THREE.Vector2(0.5, 0.5) },
+          uStarUvs: { value: initialStarUvs },
+          uStarColors: { value: initialStarColors },
+          uFocusIndex: { value: -1 },
           uFocusStrength: { value: 0 },
-          uFocusColor: { value: new THREE.Color('#7dd3d8') },
           uReducedMotion: { value: 0 },
         },
       }),
-    [],
+    [initialStarColors, initialStarUvs],
   );
+
+  useEffect(() => {
+    if (focusIndex !== null && focusIndex >= 0) {
+      activeFocusIndexRef.current = focusIndex;
+      material.uniforms.uFocusIndex.value = focusIndex;
+      if (reducedMotion) {
+        focusStrengthRef.current = 1;
+        material.uniforms.uFocusStrength.value = 1;
+      }
+    } else if (reducedMotion) {
+      focusStrengthRef.current = 0;
+      material.uniforms.uFocusStrength.value = 0;
+    }
+    invalidate();
+  }, [focusIndex, invalidate, material, reducedMotion]);
 
   useEffect(() => {
     material.uniforms.uReducedMotion.value = reducedMotion ? 1 : 0;
     invalidate();
-  }, [focusVersion, invalidate, material, reducedMotion]);
+  }, [invalidate, material, reducedMotion]);
 
   useEffect(() => {
     const dpr = gl.getPixelRatio();
@@ -82,34 +108,20 @@ function NebulaPlane({
     const dt = Math.min(delta, 0.08);
     const lerp = reducedMotion ? 1 : 1 - Math.exp(-dt * 4.5);
 
-    if (focusHexRef.current !== lastHexRef.current) {
-      lastHexRef.current = focusHexRef.current;
-      targetColorScratch.set(lastHexRef.current);
-    }
-
     pointerCurrentRef.current.x +=
       (pointerTargetRef.current.x - pointerCurrentRef.current.x) * lerp;
     pointerCurrentRef.current.y +=
       (pointerTargetRef.current.y - pointerCurrentRef.current.y) * lerp;
 
-    focusUvCurrentRef.current.x +=
-      (focusUvRef.current.x - focusUvCurrentRef.current.x) * lerp;
-    focusUvCurrentRef.current.y +=
-      (focusUvRef.current.y - focusUvCurrentRef.current.y) * lerp;
-
-    focusStrengthCurrentRef.current +=
-      (focusStrengthRef.current - focusStrengthCurrentRef.current) * lerp;
+    const targetStrength = focusIndex !== null && focusIndex >= 0 ? 1 : 0;
+    focusStrengthRef.current +=
+      (targetStrength - focusStrengthRef.current) * lerp;
 
     material.uniforms.uMouse.value.set(
       pointerCurrentRef.current.x,
       pointerCurrentRef.current.y,
     );
-    material.uniforms.uFocusUv.value.set(
-      focusUvCurrentRef.current.x,
-      focusUvCurrentRef.current.y,
-    );
-    material.uniforms.uFocusStrength.value = focusStrengthCurrentRef.current;
-    material.uniforms.uFocusColor.value.lerp(targetColorScratch, lerp);
+    material.uniforms.uFocusStrength.value = focusStrengthRef.current;
 
     if (!reducedMotion) {
       material.uniforms.uTime.value = state.clock.elapsedTime;
@@ -119,7 +131,7 @@ function NebulaPlane({
   return <mesh geometry={geometry} material={material} frustumCulled={false} />;
 }
 
-/** Crisp zero-GPU CSS nebula fallback for software-GL / non-WebGL browsers */
+/** Crisp zero-GPU CSS fallback evoking the Carina narrowband nebula */
 function NebulaFallback() {
   return (
     <div
@@ -127,43 +139,26 @@ function NebulaFallback() {
       className="pointer-events-none absolute inset-0 bg-black"
       style={{
         background:
-          'radial-gradient(ellipse 46% 38% at 32% 46%, rgba(125,211,216,0.16) 0%, transparent 72%), radial-gradient(ellipse 42% 36% at 64% 58%, rgba(212,165,116,0.13) 0%, transparent 74%), radial-gradient(ellipse 36% 32% at 50% 42%, rgba(158,142,201,0.10) 0%, transparent 70%), #000000',
+          'radial-gradient(ellipse 46% 36% at 28% 44%, rgba(125,211,216,0.22) 0%, transparent 72%), radial-gradient(ellipse 48% 38% at 52% 68%, rgba(212,165,116,0.20) 0%, transparent 72%), radial-gradient(ellipse 38% 32% at 68% 40%, rgba(158,142,201,0.16) 0%, transparent 70%), radial-gradient(ellipse 40% 34% at 76% 74%, rgba(196,107,72,0.18) 0%, transparent 72%), #000000',
       }}
     />
   );
 }
 
 export interface NebulaSceneProps {
-  /** Normalized viewport coords (0..1, origin bottom-left) for active/hovered star */
-  focusUv: { x: number; y: number } | null;
-  focusHex: string;
+  projects: Project[];
+  focusIndex: number | null;
 }
 
-export default function NebulaScene({ focusUv, focusHex }: NebulaSceneProps) {
+export default function NebulaScene({ projects, focusIndex }: NebulaSceneProps) {
   const [reducedMotion, setReducedMotion] = useState(getInitialReducedMotion);
   const [inView, setInView] = useState(false);
   const [contextLost, setContextLost] = useState(false);
   const [failed, setFailed] = useState(webglUnavailableCached);
-  const [focusVersion, setFocusVersion] = useState(0);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const pointerTargetRef = useRef({ x: 0, y: 0 });
-  const focusUvRef = useRef({ x: 0.5, y: 0.5 });
-  const focusStrengthRef = useRef(0);
-  const focusHexRef = useRef(focusHex);
   const cleanupListenersRef = useRef<(() => void) | null>(null);
-
-  useEffect(() => {
-    focusHexRef.current = focusHex;
-    if (focusUv) {
-      focusUvRef.current.x = focusUv.x;
-      focusUvRef.current.y = focusUv.y;
-      focusStrengthRef.current = 1;
-    } else {
-      focusStrengthRef.current = 0;
-    }
-    setFocusVersion((v) => v + 1);
-  }, [focusHex, focusUv]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -267,11 +262,9 @@ export default function NebulaScene({ focusUv, focusHex }: NebulaSceneProps) {
           >
             <color attach="background" args={['#000000']} />
             <NebulaPlane
+              projects={projects}
               reducedMotion={reducedMotion}
-              focusUvRef={focusUvRef}
-              focusStrengthRef={focusStrengthRef}
-              focusHexRef={focusHexRef}
-              focusVersion={focusVersion}
+              focusIndex={focusIndex}
               pointerTargetRef={pointerTargetRef}
             />
           </Canvas>
