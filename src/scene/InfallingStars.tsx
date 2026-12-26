@@ -3,8 +3,8 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 
 const PARTICLE_COUNT = 120;
-const INNER_RADIUS = 2.15;
-const OUTER_RADIUS = 7.10;
+const INNER_RADIUS = 2.08;
+const OUTER_RADIUS = 7.45;
 
 // Shared helper matching blackHole.ts horizontal center offset across all viewports
 export function getBlackHoleCenterOffset(width: number): number {
@@ -148,8 +148,8 @@ export function InfallingStars({
       const time = elapsedTime * motionScale;
 
       const camDist = (22.5 + scrollRef.current * 4.5) * portraitPullback;
-      const yaw = -0.14 + pointerCurrentRef.current.x * 0.32 * motionScale + time * 0.012;
-      const pitch = 0.088 + pointerCurrentRef.current.y * 0.14 * motionScale + scrollRef.current * 0.075;
+      const yaw = -0.14 + pointerCurrentRef.current.x * 0.30 * motionScale + time * 0.012;
+      const pitch = 0.042 + pointerCurrentRef.current.y * 0.12 * motionScale + scrollRef.current * 0.06;
 
       camPos.set(
         Math.sin(yaw) * Math.cos(pitch) * camDist,

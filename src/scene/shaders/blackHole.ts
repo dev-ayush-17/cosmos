@@ -9,14 +9,11 @@ export const BLACK_HOLE_VERTEX_SHADER = /* glsl */ `
 
 /**
  * Exact Schwarzschild null-geodesic raytracer with analytic equatorial plane
- * crossings (inspired by Kip Thorne / DNGR Interstellar Gargantua).
- *
- * Why this looks 100% smooth with zero contour banding:
- *   - Pure lightweight geodesic integration inside the loop (zero FBM per step).
- *   - Accretion disk emission is evaluated ONLY at exact interpolated y = 0
- *     crossings (prevPos.y * pos.y <= 0.0), producing ONE unified continuous
- *     Gargantua: front disk (n=0), tall lensed upper/lower arches (n=1), and
- *     razor-sharp photon subring (n=2).
+ * crossings — tuned to the iconic near-equatorial Interstellar Gargantua:
+ *   - Unified continuous shadow (constant RS, zero prograde tear crease)
+ *   - Near-equatorial pitch (~2.4°) so upper and lower arches form ONE balanced halo
+ *   - Bright luminous plasma rings + translucent front belt so the unbroken
+ *     photon ring glows straight behind the crossing stream.
  */
 export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
   precision highp float;
@@ -30,10 +27,10 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
   uniform float uCenterOffset;
   uniform float uReducedMotion;
 
-  const float RS = 1.0;           // Schwarzschild radius (unit scale)
-  const float DISK_INNER = 2.05;  // Inner luminous plasma edge (near-extremal Kerr feel)
-  const float DISK_OUTER = 7.40;  // Outer fading dust skirt
-  const float ESCAPE_R = 32.0;    // Far escape sphere
+  const float RS = 1.0;           // Schwarzschild event horizon radius
+  const float DISK_INNER = 1.98;  // Bright inner plasma rim hugging photon sphere
+  const float DISK_OUTER = 7.65;  // Wide sweeping outer dust disk
+  const float ESCAPE_R = 34.0;    // Far escape sphere
 
   float hash21(vec2 p) {
     p = fract(p * vec2(127.1, 311.7));
@@ -75,7 +72,7 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
     return len2 > 1e-10 ? v * inversesqrt(len2) : fallback;
   }
 
-  // Dual-basis cubemap starfield (zero poles, zero dark X-corridors, pinpoint crisp stars)
+  // Dual-basis cubemap starfield (zero poles, zero dark X-corridors, pinpoint stars)
   vec3 cubeProject(vec3 d) {
     vec3 ad = abs(d);
     if (ad.x >= ad.y && ad.x >= ad.z) {
@@ -102,15 +99,14 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
     vec2 jitter = (vec2(hash21(id + face * 11.3 + 1.7), hash21(id + face * 19.7 + 4.3)) - 0.5) * 0.62;
     float d = length(f - jitter);
 
-    // Crisp pinpoint optical Airy-like star dot (zero stretched dash artifacts)
-    float radius = 0.065 + 0.065 * smoothstep(threshold, 1.0, h);
+    float radius = 0.064 + 0.062 * smoothstep(threshold, 1.0, h);
     float core = 1.0 - smoothstep(0.0, radius, d);
-    float halo = exp(-d * 20.0) * 0.24 * smoothstep(threshold + (1.0 - threshold) * 0.58, 1.0, h);
+    float halo = exp(-d * 20.0) * 0.26 * smoothstep(threshold + (1.0 - threshold) * 0.56, 1.0, h);
 
     float temp = hash21(id + face * 29.4 + 9.2);
-    vec3 coolTint = vec3(0.70, 0.87, 0.98);
-    vec3 ivory    = vec3(0.95, 0.94, 0.91);
-    vec3 warmTint = vec3(0.99, 0.83, 0.64);
+    vec3 coolTint = vec3(0.72, 0.88, 0.99);
+    vec3 ivory    = vec3(0.96, 0.95, 0.92);
+    vec3 warmTint = vec3(1.00, 0.84, 0.66);
     vec3 tint = temp < 0.36
       ? mix(coolTint, ivory, temp / 0.36)
       : mix(ivory, warmTint, (temp - 0.36) / 0.64);
@@ -126,81 +122,82 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
     vec3 pB = cubeProject(tiltBasis(dir));
 
     vec3 col = vec3(0.0);
-    col += starLayer(pA.xy, pA.z, 32.0, 0.968, 1.25, time, 0.14);
-    col += starLayer(pA.xy + vec2(0.19, 0.43), pA.z, 72.0, 0.952, 0.72, time, 0.0);
-    col += starLayer(pB.xy, pB.z + 6.0, 48.0, 0.964, 0.82, time, 0.10);
-    col += starLayer(pB.xy + vec2(0.67, 0.29), pB.z + 6.0, 128.0, 0.946, 0.40, time, 0.0);
+    col += starLayer(pA.xy, pA.z, 32.0, 0.967, 1.32, time, 0.14);
+    col += starLayer(pA.xy + vec2(0.19, 0.43), pA.z, 72.0, 0.950, 0.78, time, 0.0);
+    col += starLayer(pB.xy, pB.z + 6.0, 48.0, 0.962, 0.88, time, 0.10);
+    col += starLayer(pB.xy + vec2(0.67, 0.29), pB.z + 6.0, 128.0, 0.944, 0.44, time, 0.0);
 
-    // Subtle gravitational lensing magnification right around the Einstein halo
-    col *= 1.0 + clamp(deflection * 0.45, 0.0, 0.85);
+    // Subtle Einstein magnification around the photon sphere
+    col *= 1.0 + clamp(deflection * 0.48, 0.0, 0.90);
 
-    // Whisper-soft Milky Way dust lane
+    // Whisper-soft Milky Way band
     float bandArg = dir.y * 2.5 + dir.x * 1.05 - dir.z * 0.30;
     float band = exp(-bandArg * bandArg);
     if (band > 0.015) {
       float dust = fbm4(dir.xz * 2.8 + vec2(dir.y * 1.4, 0.3));
       float lane = smoothstep(0.32, 0.72, fbm4(dir.xz * 5.6 - vec2(1.2, dir.y * 1.8)));
-      vec3 milky = mix(vec3(0.010, 0.016, 0.032), vec3(0.024, 0.018, 0.014), dust);
-      col += milky * band * dust * (1.0 - lane * 0.55) * 0.85;
+      vec3 milky = mix(vec3(0.011, 0.018, 0.036), vec3(0.028, 0.020, 0.015), dust);
+      col += milky * band * dust * (1.0 - lane * 0.52) * 0.90;
     }
 
     return col;
   }
 
-  // Evaluate silky, continuous Gargantua accretion disk at exact equatorial crossing point
+  // Evaluate luminous, silky Gargantua plasma rings at exact equatorial plane crossing
   vec4 sampleDiskPlane(vec3 hit, vec3 rd, int crossingCount, float time) {
     float r = length(hit.xz);
     if (r < DISK_INNER || r > DISK_OUTER) return vec4(0.0);
 
     float rNorm = (r - DISK_INNER) / (DISK_OUTER - DISK_INNER);
 
-    // Razor-clean bright inner edge (ISCO), graceful tapering outer dust skirt
-    float innerEdge = smoothstep(0.0, 0.065, rNorm);
-    float outerEdge = pow(max(1.0 - rNorm, 0.0), 1.55);
+    // Smooth bright inner ISCO rim fading naturally into deep space
+    float innerEdge = smoothstep(0.0, 0.048, rNorm);
+    float outerEdge = pow(max(1.0 - rNorm, 0.0), 1.42);
     float profile = innerEdge * outerEdge;
 
-    // Differential Keplerian orbital shear (inner plasma orbits dramatically faster)
-    float omega = 1.95 / pow(max(r, 1.0), 1.5);
-    float swirl = time * omega * 0.65 + log(max(r, 0.1)) * 5.2;
+    // Differential Keplerian orbital shear
+    float omega = 2.0 / pow(max(r, 1.0), 1.5);
+    float swirl = time * omega * 0.65 + log(max(r, 0.1)) * 5.4;
     vec2 rotXz = rot2(swirl) * hit.xz;
 
-    // Layered smooth filamentous plasma streams (zero contour banding!)
-    float nMacro = fbm4(rotXz * 0.42 + vec2(time * 0.018, -time * 0.012));
-    float nFine  = fbm4(rotXz * 1.55 - vec2(nMacro * 1.65, -time * 0.035));
+    // Multi-scale turbulent filaments + crisp glowing concentric plasma rings
+    float nMacro = fbm4(rotXz * 0.44 + vec2(time * 0.018, -time * 0.012));
+    float nFine  = fbm4(rotXz * 1.62 - vec2(nMacro * 1.55, -time * 0.035));
 
-    // Silky harmonic radial density bands softened by turbulence (reminiscent of DNGR)
-    float band1 = 0.58 + 0.42 * sin(r * 7.2 + nMacro * 4.2);
-    float band2 = 0.72 + 0.28 * sin(r * 16.5 - nFine * 3.8);
-    float filaments = mix(0.32, 1.25, nFine) * mix(0.45, 1.28, nMacro) * band1 * band2;
+    float band1 = 0.56 + 0.44 * sin(r * 6.8 + nMacro * 3.8);
+    float band2 = 0.64 + 0.36 * sin(r * 14.5 - nFine * 3.2);
+    float band3 = 0.78 + 0.22 * sin(r * 26.0 + nMacro * 2.1);
+    float filaments = mix(0.36, 1.32, nFine) * mix(0.50, 1.32, nMacro) * band1 * band2 * band3;
 
-    // Relativistic Doppler beaming (left approaching side brighter & slightly cooler/ivory)
+    // Relativistic Doppler beaming (approaching side brighter & crisp white-gold)
     vec3 tangent = safeNormalize(vec3(-hit.z, 0.0, hit.x), vec3(1.0, 0.0, 0.0));
     float cosTheta = dot(tangent, -rd);
-    float beta = 0.46 / sqrt(max(r / RS, 1.2));
-    float gFactor = clamp(1.0 + beta * cosTheta, 0.58, 1.52);
-    float doppler = gFactor * gFactor * gFactor * 0.92;
+    float beta = 0.44 / sqrt(max(r / RS, 1.25));
+    float gFactor = clamp(1.0 + beta * cosTheta, 0.62, 1.48);
+    float doppler = gFactor * gFactor * gFactor * 0.96;
 
-    // Authentic composed Interstellar Gargantua color ramp
-    vec3 incand    = vec3(1.12, 1.03, 0.93); // Blazing ivory-white inner ISCO
-    vec3 champGold = vec3(0.95, 0.76, 0.50); // Champagne gold
-    vec3 solarOch  = vec3(0.76, 0.47, 0.26); // Solar ochre (#D4A574 family)
-    vec3 deepEmber = vec3(0.24, 0.11, 0.06); // Smoked outer dust fading to black
-    vec3 coolEdge  = vec3(0.72, 0.89, 0.97); // Subtle approaching relativistic blueshift
+    // Bright, magnetic, realistic Gargantua plasma palette
+    vec3 incand    = vec3(1.25, 1.15, 1.02); // Blazing starlight ivory core
+    vec3 champGold = vec3(1.06, 0.84, 0.54); // Rich champagne gold
+    vec3 solarOch  = vec3(0.86, 0.54, 0.29); // Luminous solar ochre
+    vec3 deepEmber = vec3(0.28, 0.13, 0.06); // Deep cooled outer plasma
+    vec3 coolEdge  = vec3(0.76, 0.92, 1.00); // Approaching relativistic blueshift
 
     vec3 col = mix(incand, champGold, smoothstep(0.0, 0.24, rNorm));
     col = mix(col, solarOch, smoothstep(0.20, 0.58, rNorm));
     col = mix(col, deepEmber, smoothstep(0.52, 0.96, rNorm));
 
-    // Blueshift strictly on fast approaching inner plasma
-    float blueShift = smoothstep(0.25, 0.95, cosTheta) * (1.0 - smoothstep(0.0, 0.34, rNorm));
-    col = mix(col, coolEdge * 1.15, blueShift * 0.28);
+    float blueShift = smoothstep(0.24, 0.94, cosTheta) * (1.0 - smoothstep(0.0, 0.34, rNorm));
+    col = mix(col, coolEdge * 1.18, blueShift * 0.26);
 
-    // Secondary/tertiary lensed crossings (n>=1) naturally form crisp thin bright subrings
-    float iscoGlow = 1.0 + exp(-rNorm * 9.0) * 1.35;
-    float orderBoost = crossingCount == 0 ? 1.0 : (crossingCount == 1 ? 0.92 : 0.65);
+    // Extra luminous inner plasma ring + continuous bright arch parity across crossings
+    float iscoRing = exp(-rNorm * 11.0) * 1.95;
+    float orderBoost = crossingCount == 0 ? 1.05 : (crossingCount == 1 ? 1.12 : 0.85);
 
-    float alpha = clamp(profile * mix(0.45, 0.98, filaments) * 0.92, 0.0, 0.95);
-    vec3 emission = col * profile * filaments * doppler * iscoGlow * orderBoost * 1.45;
+    // Optically translucent front belt (max alpha ~0.82) so the unbroken photon ring
+    // glows continuously behind the crossing stream — unifying the black hole into ONE object!
+    float alpha = clamp(profile * mix(0.40, 0.88, filaments) * 0.82, 0.0, 0.82);
+    vec3 emission = col * profile * filaments * doppler * (1.0 + iscoRing) * orderBoost * 1.55;
 
     return vec4(emission, alpha);
   }
@@ -208,19 +205,17 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
   void main() {
     vec2 aspect = vec2(uResolution.x / max(uResolution.y, 1.0), 1.0);
     vec2 uv = (vUv - 0.5) * aspect;
-
-    // Shift focal center right on desktop so entire Gargantua frames cleanly beside headline
     uv.x -= uCenterOffset * aspect.x;
 
     float motionScale = mix(1.0, 0.0, uReducedMotion);
     float time = uTime * motionScale;
 
-    // Properly framed distance so ENTIRE shadow + arches + sweeping disk fit with breathing room
+    // Clean full-object framing with near-equatorial Interstellar pitch (~2.4°)
     float portraitPullback = max(1.0, 1.42 / max(aspect.x, 0.46));
     float camDist = (22.5 + uScroll * 4.5) * portraitPullback;
-    float yaw = -0.14 + uMouse.x * 0.32 * motionScale + time * 0.012;
-    // Low near-equatorial pitch produces the iconic unified Interstellar Gargantua silhouette
-    float pitch = 0.088 + uMouse.y * 0.14 * motionScale + uScroll * 0.075;
+    float yaw = -0.14 + uMouse.x * 0.30 * motionScale + time * 0.012;
+    // Low near-equatorial pitch keeps upper & lower gravitationally lensed arches balanced
+    float pitch = 0.042 + uMouse.y * 0.12 * motionScale + uScroll * 0.06;
 
     vec3 ro = vec3(
       sin(yaw) * cos(pitch) * camDist,
@@ -228,7 +223,6 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
       cos(yaw) * cos(pitch) * camDist
     );
 
-    // Subtle cinematic Gargantua roll (-8.5 degrees)
     vec3 forward = safeNormalize(-ro, vec3(0.0, 0.0, -1.0));
     vec3 worldUp = normalize(vec3(0.148, 1.0, 0.0));
     vec3 right = safeNormalize(cross(forward, worldUp), vec3(1.0, 0.0, 0.0));
@@ -236,9 +230,9 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
 
     vec3 rd = safeNormalize(forward * 1.65 + right * uv.x + up * uv.y, forward);
 
-    // Exact constant of motion for Schwarzschild null geodesics
-    vec3 hVec = cross(ro, rd);
-    float h2 = dot(hVec, hVec);
+    // Exact initial orbital invariant
+    vec3 hInit = cross(ro, rd);
+    float h2Init = dot(hInit, hInit);
 
     vec3 pos = ro;
     vec3 dir = rd;
@@ -249,17 +243,12 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
     bool hitHorizon = false;
     int crossings = 0;
 
-    // Clean 110-step RK2 geodesic integration (zero FBM inside loop -> silky 60 FPS!)
-    for (int i = 0; i < 110; i++) {
+    // Pure smooth 130-step RK2 geodesic integration (constant RS -> ZERO seam tear!)
+    for (int i = 0; i < 130; i++) {
       float r = length(pos);
       minR = min(minR, r);
 
-      // Mild Kerr-inspired prograde shadow flattening
-      vec3 tangentDir = safeNormalize(vec3(-pos.z, 0.0, pos.x), vec3(1.0, 0.0, 0.0));
-      float prograde = dot(tangentDir, -dir);
-      float eventR = RS * (1.0 - 0.04 * prograde);
-
-      if (r < eventR) {
+      if (r < RS) {
         hitHorizon = true;
         break;
       }
@@ -268,29 +257,28 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
         break;
       }
 
-      // Adaptive step: ultra-fine near photon sphere & disk, fast in empty space
-      float hScale = clamp(r * 0.068, 0.045, 0.95);
+      float hScale = clamp(r * 0.058, 0.036, 0.85);
       if (r < DISK_OUTER + 1.5) {
-        hScale = min(hScale, max(0.045, abs(pos.y) * 0.28 + 0.040));
+        hScale = min(hScale, max(0.036, abs(pos.y) * 0.24 + 0.032));
       }
 
       vec3 prevPos = pos;
       float prevY = pos.y;
 
-      // RK2 midpoint acceleration for exact smooth curvature around shadow
+      // Exact Schwarzschild null-geodesic term (single unified circular horizon)
       float r2 = r * r;
-      float r5 = max(r2 * r2 * r, 0.12);
-      vec3 a1 = -1.5 * RS * h2 * pos / r5;
+      float r5 = max(r2 * r2 * r, 0.10);
+      vec3 a1 = -1.5 * RS * h2Init * pos / r5;
       vec3 dirMid = safeNormalize(dir + a1 * (hScale * 0.5), dir);
       vec3 posMid = pos + dirMid * (hScale * 0.5);
 
       float rm2 = dot(posMid, posMid);
-      float rm5 = max(rm2 * rm2 * sqrt(rm2), 0.12);
-      vec3 aMid = -1.5 * RS * h2 * posMid / rm5;
+      float rm5 = max(rm2 * rm2 * sqrt(rm2), 0.10);
+      vec3 aMid = -1.5 * RS * h2Init * posMid / rm5;
       dir = safeNormalize(dir + aMid * hScale, dir);
       pos += dirMid * hScale;
 
-      // Exact analytic equatorial plane crossing (prevents double-counting if pos.y == 0.0)
+      // Exact analytic equatorial plane crossing (zero double-counting on y == 0.0)
       if (((prevY > 0.0 && pos.y <= 0.0) || (prevY < 0.0 && pos.y >= 0.0)) && abs(prevY - pos.y) > 1e-6 && crossings < 3) {
         float tHit = clamp(prevY / (prevY - pos.y), 0.0, 1.0);
         vec3 hit = mix(prevPos, pos, tHit);
@@ -299,39 +287,44 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
           accum += disk.rgb * transmittance;
           transmittance *= (1.0 - disk.a);
           crossings++;
-          if (transmittance < 0.02) break;
+          if (transmittance < 0.04) break;
         }
       }
     }
 
     float deflection = length(dir - initialDir);
 
-    // Rich pinpoint warped starfield strictly on rays escaping the shadow
+    // Rich warped starfield strictly outside event horizon
     if (!hitHorizon) {
       accum += starfield(dir, deflection, time) * transmittance;
     }
 
-    // Razor-sharp natural photon ring hugging the exact Schwarzschild photon sphere (1.5 * RS)
-    float photonDist = abs(minR - RS * 1.50);
-    float photonRing = exp(-photonDist * 26.0) * smoothstep(RS * 1.04, RS * 1.18, minR);
-    vec3 ringColor = vec3(1.00, 0.94, 0.85);
-    accum += ringColor * photonRing * (hitHorizon ? 0.02 : 0.85) * transmittance;
+    // Blazing unbroken relativistic double photon ring wrapping the entire shadow!
+    // Applied softly across the full photon sphere (even behind the translucent front belt)
+    // so the event horizon reads unmistakably as ONE continuous sphere of bent light.
+    float photonDist1 = abs(minR - RS * 1.50);
+    float photonDist2 = abs(minR - RS * 1.62);
+    float ring1 = exp(-photonDist1 * 28.0) * smoothstep(RS * 1.02, RS * 1.15, minR);
+    float ring2 = exp(-photonDist2 * 14.0) * smoothstep(RS * 1.05, RS * 1.24, minR) * 0.42;
+    vec3 ringColor = vec3(1.06, 0.98, 0.87);
+    float ringMask = hitHorizon ? 0.0 : (0.35 + 0.65 * transmittance);
+    accum += ringColor * (ring1 * 1.45 + ring2) * ringMask;
 
-    // Gentle Interstellar-style soft golden optical corona around the photon sphere
-    float corona = exp(-max(minR - RS * 1.50, 0.0) * 1.85) * 0.11;
-    accum += vec3(0.84, 0.64, 0.43) * corona * (hitHorizon ? 0.0 : 1.0) * transmittance;
+    // Warm golden optical bloom / gravitational corona wrapping the entire object
+    float corona = exp(-max(minR - RS * 1.50, 0.0) * 1.65) * 0.16;
+    accum += vec3(0.92, 0.70, 0.44) * corona * (hitHorizon ? 0.0 : (0.45 + 0.55 * transmittance));
 
-    // ACES filmic tonemap preserving deep pure #000000 shadow & luminous white core
-    accum = max(accum, 0.0);
+    // Subtle lift + ACES filmic tonemap (vivid luminous plasma rings, crisp #000000 shadow)
+    accum = max(accum * 1.18, 0.0);
     accum = (accum * (2.51 * accum + 0.03)) / (accum * (2.43 * accum + 0.59) + 0.14);
     accum = clamp(accum, 0.0, 1.0);
 
-    // Soft outer dissolve keeping left headline legible without cutting off arches
-    float edgeDist = length((vUv - vec2(0.5 + uCenterOffset * 0.5, 0.5)) * vec2(aspect.x * 0.52, 0.96));
-    float edgeFade = 1.0 - smoothstep(0.76, 1.38, edgeDist);
+    // Soft outer dissolve keeping left headline legible
+    float edgeDist = length((vUv - vec2(0.5 + uCenterOffset * 0.5, 0.5)) * vec2(aspect.x * 0.50, 0.95));
+    float edgeFade = 1.0 - smoothstep(0.78, 1.42, edgeDist);
     accum *= mix(0.45, 1.0, edgeFade);
 
-    // Gamma + micro-dither to eliminate 8-bit OLED banding
+    // Gamma + micro-dither
     accum = pow(max(accum, 0.0), vec3(1.0 / 2.2));
     float dither = (hash21(gl_FragCoord.xy + fract(time)) - 0.5) / 255.0;
     accum = max(accum + dither, 0.0);
