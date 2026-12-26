@@ -42,6 +42,20 @@ export function HudHeader({ quickView, onToggleQuickView }: HudHeaderProps) {
           Quick view
         </button>
       </div>
+      <nav
+        aria-label="Mobile"
+        className="flex items-center gap-5 overflow-x-auto border-t border-[#F0EEE9]/8 px-5 py-2 sm:hidden"
+      >
+        {NAV_ITEMS.map((item) => (
+          <a
+            key={item.href}
+            href={item.href}
+            className="shrink-0 text-xs text-[#9CA3AF] transition-colors hover:text-[#F0EEE9]"
+          >
+            {item.label}
+          </a>
+        ))}
+      </nav>
     </header>
   );
 }

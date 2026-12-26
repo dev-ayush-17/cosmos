@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
@@ -14,6 +14,9 @@ function getInitialReducedMotion(): boolean {
   }
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
+
+// Persist WebGL unavailability across Quick view toggles to avoid repeated error logs
+let webglUnavailableCached = false;
 
 interface BlackHolePlaneProps {
   reducedMotion: boolean;
@@ -60,7 +63,7 @@ function BlackHolePlane({
       material.uniforms.uMouse.value.set(0, 0);
       invalidate();
     }
-  }, [invalidate, material, reducedMotion]);
+  }, [invalidate, material, pointerCurrentRef, reducedMotion]);
 
   useEffect(() => {
     return () => {
@@ -85,7 +88,7 @@ function BlackHolePlane({
       window.removeEventListener('scroll', onScrollOrResize);
       window.removeEventListener('resize', onScrollOrResize);
     };
-  }, [invalidate, material, reducedMotion]);
+  }, [invalidate, material, reducedMotion, scrollRef]);
 
   useEffect(() => {
     const dpr = gl.getPixelRatio();
@@ -112,63 +115,194 @@ function BlackHolePlane({
     }
   });
 
-  return <mesh geometry={geometry} material={material} frustumCulled={false} renderOrder={0} />;
+  return (
+    <mesh geometry={geometry} material={material} frustumCulled={false} renderOrder={0} />
+  );
 }
 
 /**
- * Whisper-quiet curved SVG caption bending along the event horizon rim —
- * shows words literally wrapped by gravity while keeping text sharp in DOM.
+ * High-craft SVG Gargantua fallback for software-GL / non-WebGL browsers —
+ * renders a crisp event horizon, gravitationally lensed arches, Doppler-brightened
+ * accretion disk, and quiet pinpoint starfield on pure #000000.
  */
-function GravitationalTextArc() {
-  const pathId = useId();
+function HorizonFallback() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 hidden overflow-hidden lg:block"
+      className="pointer-events-none absolute inset-0 overflow-hidden bg-black"
     >
       <svg
-        viewBox="0 0 420 420"
-        className="absolute top-1/2 left-[65%] h-[54svh] w-[54svh] -translate-x-1/2 -translate-y-1/2 animate-[spin_95s_linear_infinite] opacity-25 motion-reduce:animate-none xl:left-[68%]"
+        viewBox="0 0 1200 760"
+        preserveAspectRatio="xMidYMid slice"
+        className="h-full w-full"
       >
         <defs>
-          <path
-            id={pathId}
-            d="M 210, 210 m -176, 0 a 176,176 0 1,1 352,0 a 176,176 0 1,1 -352,0"
-          />
+          <radialGradient id="bh-halo" cx="50%" cy="50%" r="50%">
+            <stop offset="28%" stopColor="#000000" stopOpacity="1" />
+            <stop offset="38%" stopColor="#d4a574" stopOpacity="0.42" />
+            <stop offset="56%" stopColor="#7dd3d8" stopOpacity="0.09" />
+            <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id="bh-disk" x1="0%" y1="50%" x2="100%" y2="50%">
+            <stop offset="0%" stopColor="#000000" stopOpacity="0" />
+            <stop offset="16%" stopColor="#a7dce8" stopOpacity="0.55" />
+            <stop offset="34%" stopColor="#f5ecdf" stopOpacity="0.95" />
+            <stop offset="52%" stopColor="#d4a574" stopOpacity="0.72" />
+            <stop offset="78%" stopColor="#6a3b22" stopOpacity="0.38" />
+            <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="bh-arch" x1="0%" y1="50%" x2="100%" y2="50%">
+            <stop offset="0%" stopColor="#000000" stopOpacity="0" />
+            <stop offset="24%" stopColor="#f0eee9" stopOpacity="0.9" />
+            <stop offset="55%" stopColor="#d4a574" stopOpacity="0.65" />
+            <stop offset="100%" stopColor="#000000" stopOpacity="0" />
+          </linearGradient>
+          <filter id="bh-soft" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="8" />
+          </filter>
+          <filter id="bh-tight" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="2.5" />
+          </filter>
         </defs>
-        <text
-          fill="#F0EEE9"
-          fontSize="10"
-          fontFamily="Space Grotesk, Inter, sans-serif"
-          letterSpacing="3.2"
-        >
-          <textPath href={`#${pathId}`} startOffset="6%">
-            light bends where gravity refuses to let go
-          </textPath>
-        </text>
+
+          {/* Quiet pinpoint deep-field starfield */}
+        <g fill="#f0eee9">
+          <circle cx="96" cy="112" r="0.9" opacity="0.58" />
+          <circle cx="156" cy="228" r="0.7" opacity="0.38" fill="#9fd9e8" />
+          <circle cx="214" cy="68" r="1.2" opacity="0.48" fill="#9fd9e8" />
+          <circle cx="268" cy="144" r="0.6" opacity="0.34" />
+          <circle cx="340" cy="168" r="0.8" opacity="0.44" />
+          <circle cx="412" cy="54" r="0.9" opacity="0.52" fill="#f0d9be" />
+          <circle cx="468" cy="84" r="1.1" opacity="0.54" fill="#f0d9be" />
+          <circle cx="518" cy="212" r="0.7" opacity="0.35" />
+          <circle cx="582" cy="142" r="0.8" opacity="0.42" />
+          <circle cx="642" cy="96" r="0.6" opacity="0.36" fill="#9fd9e8" />
+          <circle cx="712" cy="76" r="1.3" opacity="0.62" />
+          <circle cx="792" cy="48" r="0.7" opacity="0.42" />
+          <circle cx="884" cy="88" r="0.8" opacity="0.46" fill="#f0d9be" />
+          <circle cx="944" cy="162" r="0.6" opacity="0.38" />
+          <circle cx="980" cy="118" r="1.1" opacity="0.58" fill="#9fd9e8" />
+          <circle cx="1044" cy="56" r="0.8" opacity="0.46" />
+          <circle cx="1104" cy="88" r="0.9" opacity="0.52" />
+          <circle cx="1138" cy="242" r="1.0" opacity="0.54" fill="#f0d9be" />
+          <circle cx="1088" cy="368" r="0.7" opacity="0.42" />
+          <circle cx="1148" cy="492" r="0.9" opacity="0.48" fill="#9fd9e8" />
+          <circle cx="1056" cy="596" r="1.2" opacity="0.58" />
+          <circle cx="992" cy="654" r="0.7" opacity="0.40" fill="#f0d9be" />
+          <circle cx="912" cy="672" r="0.9" opacity="0.46" />
+          <circle cx="812" cy="642" r="0.7" opacity="0.38" />
+          <circle cx="742" cy="708" r="0.9" opacity="0.44" fill="#f0d9be" />
+          <circle cx="660" cy="628" r="1.0" opacity="0.48" fill="#9fd9e8" />
+          <circle cx="592" cy="692" r="0.7" opacity="0.34" />
+          <circle cx="496" cy="688" r="0.8" opacity="0.38" />
+          <circle cx="384" cy="644" r="0.6" opacity="0.32" />
+          <circle cx="296" cy="704" r="0.9" opacity="0.40" fill="#9fd9e8" />
+          <circle cx="184" cy="614" r="1.1" opacity="0.46" fill="#f0d9be" />
+          <circle cx="76" cy="496" r="0.8" opacity="0.38" />
+          <circle cx="54" cy="348" r="0.7" opacity="0.34" />
+          <circle cx="132" cy="554" r="0.6" opacity="0.32" fill="#f0d9be" />
+          <circle cx="614" cy="306" r="0.7" opacity="0.38" />
+          <circle cx="1018" cy="462" r="0.8" opacity="0.48" />
+          <circle cx="546" cy="512" r="0.7" opacity="0.35" />
+          <circle cx="696" cy="196" r="0.6" opacity="0.38" fill="#9fd9e8" />
+        </g>
+
+        {/* Gargantua assembly centered on mobile portrait, shifted right on desktop */}
+        <g className="translate-x-[600px] translate-y-[385px] -rotate-9 lg:translate-x-[820px]">
+          <circle cx="0" cy="0" r="225" fill="url(#bh-halo)" />
+
+          {/* Upper gravitationally lensed arch */}
+          <path
+            d="M -142 3 A 142 126 0 0 1 142 3"
+            fill="none"
+            stroke="url(#bh-arch)"
+            strokeWidth="22"
+            opacity="0.34"
+            filter="url(#bh-soft)"
+          />
+          <path
+            d="M -114 3 A 114 106 0 0 1 114 3"
+            fill="none"
+            stroke="url(#bh-arch)"
+            strokeWidth="6.5"
+            opacity="0.90"
+            filter="url(#bh-tight)"
+          />
+
+          {/* Lower gravitationally lensed arch */}
+          <path
+            d="M -132 6 A 132 96 0 0 0 132 6"
+            fill="none"
+            stroke="url(#bh-arch)"
+            strokeWidth="16"
+            opacity="0.24"
+            filter="url(#bh-soft)"
+          />
+          <path
+            d="M -109 6 A 109 88 0 0 0 109 6"
+            fill="none"
+            stroke="url(#bh-arch)"
+            strokeWidth="3.8"
+            opacity="0.68"
+            filter="url(#bh-tight)"
+          />
+
+          {/* Back accretion glow */}
+          <ellipse cx="0" cy="0" rx="295" ry="28" fill="url(#bh-disk)" opacity="0.42" filter="url(#bh-soft)" />
+
+          {/* Velvet-black event horizon shadow */}
+          <circle cx="0" cy="0" r="96" fill="#000000" />
+          <circle cx="0" cy="0" r="98" fill="none" stroke="#f5ecdf" strokeWidth="1.5" opacity="0.78" />
+          <circle cx="0" cy="0" r="102.5" fill="none" stroke="#d4a574" strokeWidth="0.9" opacity="0.42" />
+
+          {/* Front crossing accretion ribbon (gradient-faded ends, zero sharp needle tip) */}
+          <path
+            d="M -305 4 Q -105 36 0 33 Q 115 29 305 0"
+            fill="none"
+            stroke="url(#bh-disk)"
+            strokeWidth="16"
+            opacity="0.48"
+            filter="url(#bh-soft)"
+          />
+          <path
+            d="M -296 3 Q -102 29 0 27 Q 112 24 296 0"
+            fill="none"
+            stroke="url(#bh-disk)"
+            strokeWidth="4.4"
+            opacity="0.95"
+            filter="url(#bh-tight)"
+          />
+          <path
+            d="M -258 2 Q -96 22 0 20 Q 102 18 258 0"
+            fill="none"
+            stroke="url(#bh-arch)"
+            strokeWidth="1.4"
+            opacity="0.80"
+          />
+        </g>
       </svg>
     </div>
   );
 }
 
-function HorizonFallback() {
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 flex h-full w-full items-center justify-center bg-black lg:justify-end lg:pr-[10%]"
-    >
-      <div className="cosmos-horizon relative h-64 w-64 rounded-full sm:h-80 sm:w-80 lg:h-[26rem] lg:w-[26rem]" />
-    </div>
-  );
+interface BlackHoleHeroProps {
+  onUnavailable?: (unavailable: boolean) => void;
 }
 
-export default function BlackHoleHero() {
+export default function BlackHoleHero({ onUnavailable }: BlackHoleHeroProps) {
   const [reducedMotion, setReducedMotion] = useState(getInitialReducedMotion);
   const [contextLost, setContextLost] = useState(false);
+  const [failed, setFailed] = useState(webglUnavailableCached);
   const pointerTargetRef = useRef({ x: 0, y: 0 });
   const pointerCurrentRef = useRef({ x: 0, y: 0 });
   const scrollRef = useRef(0);
   const cleanupContextListenersRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    if (failed) {
+      onUnavailable?.(true);
+    }
+  }, [failed, onUnavailable]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -224,9 +358,11 @@ export default function BlackHoleHero() {
     const onLost = (event: Event) => {
       event.preventDefault();
       setContextLost(true);
+      onUnavailable?.(true);
     };
     const onRestored = () => {
       setContextLost(false);
+      onUnavailable?.(false);
     };
 
     canvas.addEventListener('webglcontextlost', onLost, false);
@@ -235,10 +371,23 @@ export default function BlackHoleHero() {
       canvas.removeEventListener('webglcontextlost', onLost, false);
       canvas.removeEventListener('webglcontextrestored', onRestored, false);
     };
-  }, []);
+  }, [onUnavailable]);
+
+  const handleError = useCallback(() => {
+    webglUnavailableCached = true;
+    setFailed(true);
+    onUnavailable?.(true);
+  }, [onUnavailable]);
+
+  if (failed) {
+    return <HorizonFallback />;
+  }
 
   return (
-    <SceneErrorBoundary fallback={<HorizonFallback />}>
+    <SceneErrorBoundary
+      fallback={<HorizonFallback />}
+      onError={handleError}
+    >
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 h-full w-full overflow-hidden bg-black"
@@ -272,12 +421,11 @@ export default function BlackHoleHero() {
           </Canvas>
         </div>
 
-        {!contextLost && <GravitationalTextArc />}
         {contextLost && <HorizonFallback />}
 
         {/* Subtle bottom dissolve so WebGL horizon merges seamlessly into #000000 */}
         <div
-          className="absolute inset-x-0 bottom-0 h-36"
+          className="absolute inset-x-0 bottom-0 h-32"
           style={{
             background:
               'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.84) 72%, #000000 100%)',

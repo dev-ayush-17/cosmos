@@ -2,6 +2,7 @@ import { Component, type ErrorInfo, type ReactNode } from 'react';
 
 interface SceneErrorBoundaryProps {
   fallback: ReactNode;
+  onError?: () => void;
   children: ReactNode;
 }
 
@@ -21,6 +22,7 @@ export class SceneErrorBoundary extends Component<
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('3D scene fallback activated:', error, info);
+    this.props.onError?.();
   }
 
   render() {

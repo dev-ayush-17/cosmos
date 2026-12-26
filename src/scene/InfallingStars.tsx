@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 
-const PARTICLE_COUNT = 160;
-const INNER_NORM = 0.20; // Shadow rim relative to viewport height
-const OUTER_NORM = 0.82; // Outer inspiraling capture zone
+const PARTICLE_COUNT = 140;
+const INNER_RADIUS = 1.85;
+const OUTER_RADIUS = 6.2;
 
 // Shared helper matching blackHole.ts horizontal center offset across all viewports
 export function getBlackHoleCenterOffset(width: number): number {
@@ -40,9 +40,9 @@ const SPARK_FRAGMENT_SHADER = /* glsl */ `
     vec2 centered = (vUv - 0.5) * 2.0;
     float r = length(centered);
     if (r > 1.0) discard;
-    float core = exp(-r * r * 7.5);
-    float glow = exp(-r * r * 2.4) * 0.45;
-    float alpha = (core + glow) * (1.0 - smoothstep(0.65, 1.0, r));
+    float core = exp(-r * r * 10.5);
+    float glow = exp(-r * r * 3.0) * 0.35;
+    float alpha = (core + glow) * (1.0 - smoothstep(0.60, 1.0, r));
     gl_FragColor = vec4(vColor * alpha, alpha);
   }
 `;
@@ -52,8 +52,6 @@ interface OrbitalSeed {
   angle: number;
   speed: number;
   infallRate: number;
-  tiltX: number;
-  tiltZ: number;
   heightOffset: number;
   baseScale: number;
   phase: number;
@@ -68,9 +66,19 @@ function seeded(index: number, salt: number): number {
 // Pre-allocated scratch objects outside React render loop (zero GC in useFrame)
 const dummy = new THREE.Object3D();
 const tempColor = new THREE.Color();
-const COOL_COLOR = new THREE.Color('#7dd3d8');
+const COOL_COLOR = new THREE.Color('#8ecfe0');
 const WARM_COLOR = new THREE.Color('#f0eee9');
 const OCHRE_COLOR = new THREE.Color('#d4a574');
+
+const camPos = new THREE.Vector3();
+const camForward = new THREE.Vector3();
+const camRight = new THREE.Vector3();
+const camUp = new THREE.Vector3();
+const worldUp = new THREE.Vector3(0.16, 1.0, 0.0).normalize();
+const pWorld = new THREE.Vector3();
+const pNext = new THREE.Vector3();
+const relVec = new THREE.Vector3();
+const relNext = new THREE.Vector3();
 
 interface InfallingStarsProps {
   reducedMotion: boolean;
@@ -86,8 +94,8 @@ export function InfallingStars({
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const { size, viewport, invalidate } = useThree();
 
-  // Soft radial glow billboard quad (2 triangles × 160 = 320 tris total — zero lag)
-  const geometry = useMemo(() => new THREE.PlaneGeometry(0.016, 0.016), []);
+  // Crisp 2-triangle billboard quad (280 triangles total — silky smooth)
+  const geometry = useMemo(() => new THREE.PlaneGeometry(0.011, 0.011), []);
   const material = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -105,22 +113,19 @@ export function InfallingStars({
     const list: OrbitalSeed[] = [];
     for (let i = 0; i < PARTICLE_COUNT; i++) {
       list.push({
-        radius: INNER_NORM + seeded(i, 1) * (OUTER_NORM - INNER_NORM),
+        radius: INNER_RADIUS + seeded(i, 1) * (OUTER_RADIUS - INNER_RADIUS),
         angle: seeded(i, 2) * Math.PI * 2,
-        speed: 0.42 + seeded(i, 3) * 0.58,
-        infallRate: 0.020 + seeded(i, 4) * 0.044,
-        tiltX: (seeded(i, 5) - 0.5) * 0.36,
-        tiltZ: -0.16 + (seeded(i, 6) - 0.5) * 0.14,
-        heightOffset: (seeded(i, 7) - 0.5) * 0.035,
-        baseScale: 0.55 + seeded(i, 8) * 1.15,
-        phase: seeded(i, 9),
-        isCool: seeded(i, 10) < 0.32,
+        speed: 0.48 + seeded(i, 3) * 0.56,
+        infallRate: 0.16 + seeded(i, 4) * 0.28,
+        heightOffset: (seeded(i, 5) - 0.5) * 0.22,
+        baseScale: 0.45 + seeded(i, 6) * 0.85,
+        phase: seeded(i, 7),
+        isCool: seeded(i, 8) < 0.28,
       });
     }
     return list;
   }, []);
 
-  // Dispose GPU geometry, material, and instanced buffers on unmount
   useEffect(() => {
     const mesh = meshRef.current;
     return () => {
@@ -130,77 +135,105 @@ export function InfallingStars({
     };
   }, [geometry, material]);
 
+  // Project stars through the EXACT same camera basis as blackHole.ts (zero drift/slide)
   const updateInstances = useCallback(
-    (delta: number, advance: boolean) => {
+    (delta: number, advance: boolean, elapsedTime: number) => {
       const mesh = meshRef.current;
       if (!mesh) return;
 
       const aspect = size.width / Math.max(size.height, 1);
-      const centerX = getBlackHoleCenterOffset(size.width) * viewport.width;
-      const unitScale = viewport.height;
-
-      // Mirror shader portrait pullback + scroll pullback so sparks stay locked to horizon
+      const uCenterOffset = getBlackHoleCenterOffset(size.width);
       const portraitPullback = Math.max(1.0, 1.32 / Math.max(aspect, 0.48));
-      const scrollScale = 11.6 / (11.6 + scrollRef.current * 2.8);
-      const worldScale = (unitScale / portraitPullback) * scrollScale;
+      const motionScale = reducedMotion ? 0 : 1;
+      const time = elapsedTime * motionScale;
 
-      // Match smoothed pointer parallax (never snaps raw target)
-      const parallaxX = pointerCurrentRef.current.x * 0.022 * worldScale;
-      const parallaxY = pointerCurrentRef.current.y * 0.015 * worldScale;
+      const camDist = (11.6 + scrollRef.current * 2.8) * portraitPullback;
+      const yaw = -0.18 + pointerCurrentRef.current.x * 0.28 * motionScale + time * 0.014;
+      const pitch = 0.095 + pointerCurrentRef.current.y * 0.14 * motionScale + scrollRef.current * 0.085;
 
-      // Projected event horizon shadow radius in world units for back-side occlusion
-      const shadowR = 0.195 * worldScale;
+      camPos.set(
+        Math.sin(yaw) * Math.cos(pitch) * camDist,
+        Math.sin(pitch) * camDist,
+        Math.cos(yaw) * Math.cos(pitch) * camDist,
+      );
+
+      camForward.copy(camPos).negate().normalize();
+      camRight.crossVectors(camForward, worldUp).normalize();
+      camUp.crossVectors(camRight, camForward);
+
+      const focal = 1.48;
+      const shadowWorldR = 2.85; // Apparent gravitationally lensed shadow edge (~2.55 * RS)
 
       for (let i = 0; i < PARTICLE_COUNT; i++) {
         const o = orbits[i];
 
         if (advance) {
-          const rFactor = 1 / Math.max(o.radius, 0.18);
-          o.angle += o.speed * Math.pow(rFactor, 0.72) * delta * 0.42;
-          o.radius -= o.infallRate * (0.55 + rFactor * 0.25) * delta;
+          const rFactor = 1.8 / Math.max(o.radius, 1.2);
+          o.angle += o.speed * Math.pow(rFactor, 0.85) * delta * 0.36;
+          o.radius -= o.infallRate * (0.65 + rFactor * 0.45) * delta;
 
-          if (o.radius <= INNER_NORM) {
-            o.radius = OUTER_NORM - 0.04 * seeded(i, 11);
+          if (o.radius <= INNER_RADIUS) {
+            o.radius = OUTER_RADIUS - 0.18 * seeded(i, 11);
             o.angle = seeded(i, 12) * Math.PI * 2 + o.phase * 4.0;
           }
         }
 
-        const normR = (o.radius - INNER_NORM) / (OUTER_NORM - INNER_NORM);
+        const normR = (o.radius - INNER_RADIUS) / (OUTER_RADIUS - INNER_RADIUS);
         const fadeIn = Math.min(Math.max((1 - normR) / 0.16, 0), 1);
         const fadeOut = Math.min(Math.max(normR / 0.14, 0), 1);
         const life = fadeIn * fadeOut;
 
-        const rWorld = o.radius * worldScale;
-        const xLocal = Math.cos(o.angle) * rWorld;
-        const zLocal = Math.sin(o.angle) * rWorld;
-        const yLocal = (o.heightOffset * worldScale + zLocal * o.tiltX) * 0.56;
+        pWorld.set(
+          Math.cos(o.angle) * o.radius,
+          o.heightOffset,
+          Math.sin(o.angle) * o.radius,
+        );
+        // Sample slight tangent offset in 3D to align velocity streak precisely in screen space
+        const nextAngle = o.angle + 0.08;
+        pNext.set(
+          Math.cos(nextAngle) * o.radius,
+          o.heightOffset,
+          Math.sin(nextAngle) * o.radius,
+        );
 
-        const cosT = Math.cos(o.tiltZ);
-        const sinT = Math.sin(o.tiltZ);
-        const xRot = xLocal * cosT - yLocal * sinT;
-        const yRot = xLocal * sinT + yLocal * cosT;
-
-        const zFactor = 1 / (1 + (zLocal / Math.max(worldScale, 0.01)) * 0.28);
-        const px = xRot * zFactor;
-        const py = yRot * zFactor;
-
-        // Occlude sparks passing BEHIND the event horizon shadow (keeps void pure #000)
-        let occlusion = 1.0;
-        if (zLocal < 0) {
-          const distFromShadow = Math.hypot(px, py);
-          occlusion = Math.min(Math.max((distFromShadow - shadowR * 0.88) / (shadowR * 0.28), 0), 1);
+        relVec.subVectors(pWorld, camPos);
+        const depth = relVec.dot(camForward);
+        if (depth <= 0.1) {
+          dummy.scale.set(0, 0, 0);
+          dummy.updateMatrix();
+          mesh.setMatrixAt(i, dummy.matrix);
+          continue;
         }
 
-        dummy.position.set(px + centerX + parallaxX, py + parallaxY, 0);
+        const sx = (relVec.dot(camRight) / depth) * focal + uCenterOffset * aspect;
+        const sy = (relVec.dot(camUp) / depth) * focal;
 
-        // Smooth tangential spaghettification as sparks approach the horizon
-        const stretch = 1.0 + (1.0 - normR) * 3.6;
-        const s = o.baseScale * (0.45 + life * 0.85) * zFactor;
-        dummy.scale.set(s * stretch, s * 0.78, 1);
+        // Convert shader UV space back to Three.js world space at z = 0
+        const worldX = (sx / aspect) * viewport.width;
+        const worldY = sy * viewport.height;
 
-        const tx = -Math.sin(o.angle);
-        const ty = Math.cos(o.angle) * o.tiltX * 0.56;
-        dummy.rotation.set(0, 0, Math.atan2(ty, tx) + o.tiltZ);
+        relNext.subVectors(pNext, camPos);
+        const depthNext = Math.max(relNext.dot(camForward), 0.1);
+        const sxNext = (relNext.dot(camRight) / depthNext) * focal + uCenterOffset * aspect;
+        const syNext = (relNext.dot(camUp) / depthNext) * focal;
+        const screenAngle = Math.atan2(syNext - sy, sxNext - sx);
+
+        // Occlude sparks traveling behind the event horizon shadow (depth > camDist)
+        let occlusion = 1.0;
+        if (depth > camDist) {
+          const distCenter = Math.hypot(relVec.dot(camRight), relVec.dot(camUp));
+          occlusion = Math.min(
+            Math.max((distCenter - shadowWorldR * 0.92) / 0.35, 0),
+            1,
+          );
+        }
+
+        dummy.position.set(worldX, worldY, 0);
+
+        const stretch = 1.0 + (1.0 - normR) * 3.8;
+        const s = o.baseScale * (0.45 + life * 0.85) * (11.6 / depth);
+        dummy.scale.set(s * stretch, s * 0.58, 1);
+        dummy.rotation.set(0, 0, screenAngle);
 
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
@@ -210,27 +243,34 @@ export function InfallingStars({
         } else {
           tempColor.lerpColors(OCHRE_COLOR, WARM_COLOR, Math.min(normR * 1.15, 1));
         }
-        tempColor.multiplyScalar(life * occlusion * 0.85);
+        tempColor.multiplyScalar(life * occlusion * 0.78);
         mesh.setColorAt(i, tempColor);
       }
 
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     },
-    [orbits, pointerCurrentRef, scrollRef, size.height, size.width, viewport.height, viewport.width],
+    [orbits, pointerCurrentRef, reducedMotion, scrollRef, size.height, size.width, viewport.height, viewport.width],
   );
 
-  // Sync static initial/resized frame without running on unrelated re-renders
   useEffect(() => {
-    updateInstances(0, false);
+    updateInstances(0, false, 0);
     if (reducedMotion) {
       invalidate();
     }
+    const onScroll = () => {
+      if (reducedMotion) {
+        updateInstances(0, false, 0);
+        invalidate();
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, [invalidate, reducedMotion, updateInstances]);
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     if (reducedMotion) return;
-    updateInstances(Math.min(delta, 0.05), true);
+    updateInstances(Math.min(delta, 0.05), true, state.clock.elapsedTime);
   });
 
   return (

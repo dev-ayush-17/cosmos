@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useCallback, useRef, useState } from 'react';
 import {
   PROFILE,
   PROJECTS,
@@ -13,7 +13,23 @@ const BlackHoleHero = lazy(() => import('./scene/BlackHoleHero'));
 
 export default function App() {
   const [quickView, setQuickView] = useState(false);
+  const [sceneUnavailable, setSceneUnavailable] = useState(false);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const lastTriggerRef = useRef<HTMLButtonElement | null>(null);
+
+  const handleCloseModal = useCallback(() => {
+    setSelectedProject(null);
+    const trigger = lastTriggerRef.current;
+    if (trigger) {
+      requestAnimationFrame(() => {
+        if (trigger.isConnected) trigger.focus();
+      });
+    }
+  }, []);
+
+  const handleSceneUnavailable = useCallback((unavailable: boolean) => {
+    setSceneUnavailable(unavailable);
+  }, []);
 
   return (
     <div id="top" className="min-h-screen bg-black text-[#F0EEE9]">
@@ -31,10 +47,10 @@ export default function App() {
 
       <main id="main-content">
         {/* Hero — full-bleed black-hole canvas with asymmetric editorial foreground */}
-        <section className="relative flex min-h-[calc(100svh-4rem)] w-full items-center overflow-hidden bg-black">
+        <section className="relative flex min-h-[calc(100svh-5.4rem)] w-full items-center overflow-hidden bg-black sm:min-h-[calc(100svh-3.6rem)]">
           {!quickView && (
             <Suspense fallback={null}>
-              <BlackHoleHero />
+              <BlackHoleHero onUnavailable={handleSceneUnavailable} />
             </Suspense>
           )}
 
@@ -42,7 +58,7 @@ export default function App() {
           {!quickView && (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-black/50 sm:bg-transparent sm:bg-gradient-to-r sm:from-black/82 sm:via-black/32 sm:to-transparent"
+              className="pointer-events-none absolute inset-0 bg-black/62 sm:bg-transparent sm:bg-gradient-to-r sm:from-black/82 sm:via-black/32 sm:to-transparent"
             />
           )}
 
@@ -72,7 +88,7 @@ export default function App() {
             </div>
           </div>
 
-          {!quickView && (
+          {!quickView && !sceneUnavailable && (
             <p
               aria-hidden="true"
               className="pointer-events-none absolute right-5 bottom-6 z-10 hidden text-xs text-[#B5BAC4] sm:right-8 [@media(hover:hover)_and_(pointer:fine)_and_(prefers-reduced-motion:no-preference)]:block"
@@ -147,7 +163,10 @@ export default function App() {
               >
                 <button
                   type="button"
-                  onClick={() => setSelectedProject(project)}
+                  onClick={(event) => {
+                    lastTriggerRef.current = event.currentTarget;
+                    setSelectedProject(project);
+                  }}
                   className="group grid w-full gap-3 py-7 text-left transition-colors hover:bg-[#08090D]/90 sm:grid-cols-12 sm:items-baseline sm:gap-6 sm:px-3"
                 >
                   <span className="flex items-center gap-3 sm:col-span-4">
@@ -225,7 +244,7 @@ export default function App() {
             Let us build something thoughtful together.
           </p>
 
-          <div className="mt-10 flex flex-wrap items-center gap-8">
+          <div className="mt-10 flex flex-col items-start gap-5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-8">
             <a
               href={`mailto:${PROFILE.email}`}
               className="font-display border-b border-[#7DD3D8] pb-1 text-lg text-[#7DD3D8] transition-colors hover:border-[#D4A574] hover:text-[#D4A574]"
@@ -233,17 +252,19 @@ export default function App() {
               {PROFILE.email}
             </a>
 
-            {SOCIAL_LINKS.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-sm text-[#9CA3AF] transition-colors hover:text-[#F0EEE9]"
-              >
-                {link.label}
-              </a>
-            ))}
+            <div className="flex items-center gap-6">
+              {SOCIAL_LINKS.map((link) => (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm text-[#9CA3AF] transition-colors hover:text-[#F0EEE9]"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </div>
           </div>
         </section>
         </div>
@@ -258,7 +279,7 @@ export default function App() {
 
       <ProjectModal
         project={selectedProject}
-        onClose={() => setSelectedProject(null)}
+        onClose={handleCloseModal}
       />
     </div>
   );
