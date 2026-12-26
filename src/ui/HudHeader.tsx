@@ -5,7 +5,7 @@ interface HudHeaderProps {
 
 const NAV_ITEMS = [
   { href: '#about', label: 'About' },
-  { href: '#work', label: 'Work' },
+  { href: '#spiral-arm', label: 'Spiral arm' },
   { href: '#skills', label: 'Skills' },
   { href: '#contact', label: 'Contact' },
 ];

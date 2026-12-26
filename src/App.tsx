@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   PROFILE,
   PROJECTS,
@@ -7,19 +7,83 @@ import {
   type Project,
 } from './data/portfolio';
 import { HudHeader } from './ui/HudHeader';
-import { ProjectModal } from './ui/ProjectModal';
+import { ScanReport } from './ui/ScanReport';
 import { SmoothScroll } from './ui/SmoothScroll';
+import { SpiralArmOverlay } from './ui/SpiralArmOverlay';
+import { SpiralArmQuickList } from './ui/SpiralArmQuickList';
 
 const BlackHoleHero = lazy(() => import('./scene/BlackHoleHero'));
+const SpiralArmScene = lazy(() => import('./scene/SpiralArmScene'));
+
+function getInitialProjectFromUrl(): { project: Project | null; index: number } {
+  if (typeof window === 'undefined') return { project: null, index: 0 };
+  const slug = new URLSearchParams(window.location.search).get('project');
+  if (!slug) return { project: null, index: 0 };
+  const foundIndex = PROJECTS.findIndex((p) => p.id === slug);
+  if (foundIndex < 0) return { project: null, index: 0 };
+  return { project: PROJECTS[foundIndex], index: foundIndex };
+}
+
+function syncProjectUrl(projectId: string | null) {
+  if (typeof window === 'undefined') return;
+  const url = new URL(window.location.href);
+  if (projectId) {
+    url.searchParams.set('project', projectId);
+  } else {
+    url.searchParams.delete('project');
+  }
+  window.history.replaceState(null, '', url.toString());
+}
 
 export default function App() {
   const [quickView, setQuickView] = useState(false);
   const [sceneUnavailable, setSceneUnavailable] = useState(false);
-  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const lastTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const [spiralUnavailable, setSpiralUnavailable] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(
+    () => getInitialProjectFromUrl().index,
+  );
+  const [selectedProject, setSelectedProject] = useState<Project | null>(
+    () => getInitialProjectFromUrl().project,
+  );
 
-  const handleCloseModal = useCallback(() => {
+  const lastTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const spiralTrackRef = useRef<HTMLDivElement | null>(null);
+  const selectedRef = useRef<Project | null>(selectedProject);
+  const scrollLockUntilRef = useRef(0);
+
+  useEffect(() => {
+    selectedRef.current = selectedProject;
+  }, [selectedProject]);
+
+  const handleInspectProject = useCallback(
+    (project: Project, trigger: HTMLButtonElement | null) => {
+      const idx = PROJECTS.findIndex((p) => p.id === project.id);
+      if (idx >= 0) setActiveIndex(idx);
+      lastTriggerRef.current = trigger;
+      setSelectedProject(project);
+      syncProjectUrl(project.id);
+    },
+    [],
+  );
+
+  const handleSelectPlanetFromScene = useCallback((project: Project) => {
+    const idx = PROJECTS.findIndex((p) => p.id === project.id);
+    if (idx >= 0) setActiveIndex(idx);
+    // Pick the currently visible Inspect trigger (desktop vs mobile) for focus restore
+    const triggers = Array.from(
+      document.querySelectorAll<HTMLButtonElement>(
+        '#spiral-arm [data-inspect-trigger="true"]',
+      ),
+    );
+    lastTriggerRef.current =
+      triggers.find((el) => el.getClientRects().length > 0) ?? triggers[0] ?? null;
+    setSelectedProject(project);
+    syncProjectUrl(project.id);
+  }, []);
+
+  const handleCloseReport = useCallback(() => {
     setSelectedProject(null);
+    syncProjectUrl(null);
     const trigger = lastTriggerRef.current;
     if (trigger) {
       requestAnimationFrame(() => {
@@ -32,9 +96,75 @@ export default function App() {
     setSceneUnavailable(unavailable);
   }, []);
 
+  const handleSpiralUnavailable = useCallback((unavailable: boolean) => {
+    setSpiralUnavailable(unavailable);
+  }, []);
+
+  // Lock native document scroll while ScanReport modal is open
+  useEffect(() => {
+    if (!selectedProject) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [selectedProject]);
+
+  // Sync active station index as visitor scrolls through the pinned Spiral arm track
+  const useInteractiveSpiral = !quickView && !spiralUnavailable;
+
+  useEffect(() => {
+    if (!useInteractiveSpiral) return;
+
+    const onScroll = () => {
+      if (selectedRef.current) return;
+      if (performance.now() < scrollLockUntilRef.current) return;
+      const track = spiralTrackRef.current;
+      if (!track) return;
+
+      const rect = track.getBoundingClientRect();
+      const scrollable = Math.max(rect.height - window.innerHeight, 1);
+      const raw = -rect.top / scrollable;
+      if (raw < 0 || raw > 1) return;
+      const progress = Math.min(Math.max(raw, 0), 0.9999);
+      const nextIdx = Math.floor(progress * PROJECTS.length);
+      setActiveIndex((prev) => (prev === nextIdx ? prev : nextIdx));
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [useInteractiveSpiral]);
+
+  const handleChangeActiveIndex = useCallback((index: number) => {
+    const safeIdx = Math.min(Math.max(index, 0), PROJECTS.length - 1);
+    setActiveIndex(safeIdx);
+    const track = spiralTrackRef.current;
+    if (!track) return;
+    const rect = track.getBoundingClientRect();
+    // Allow header scroll-margin-top (~72px) so nav-link jumps sync immediately
+    const inView = rect.top <= 96 && rect.bottom >= window.innerHeight - 96;
+    if (!inView) return;
+
+    const trackStart = window.scrollY + rect.top;
+    const scrollable = Math.max(rect.height - window.innerHeight, 1);
+    const trackEnd = trackStart + scrollable;
+    const targetProgress = (safeIdx + 0.5) / PROJECTS.length;
+    const targetY = Math.min(
+      Math.max(trackStart + targetProgress * scrollable, trackStart),
+      trackEnd,
+    );
+
+    scrollLockUntilRef.current = performance.now() + 1400;
+    window.scrollTo({ top: targetY, behavior: 'auto' });
+  }, []);
+
   return (
     <div id="top" className="min-h-screen bg-black text-[#F0EEE9]">
       <SmoothScroll paused={selectedProject !== null} />
+      <div
+        inert={selectedProject !== null}
+        aria-hidden={selectedProject !== null ? true : undefined}
+      >
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:bg-[#7DD3D8] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-black"
@@ -75,10 +205,10 @@ export default function App() {
 
               <div className="mt-10 flex flex-wrap items-center gap-7 text-sm">
                 <a
-                  href="#work"
+                  href="#spiral-arm"
                   className="rounded-md bg-[#F0EEE9] px-5 py-2.5 font-medium text-black transition-colors hover:bg-[#7DD3D8]"
                 >
-                  Explore work
+                  Explore spiral arm
                 </a>
                 <a
                   href="#contact"
@@ -100,175 +230,151 @@ export default function App() {
           )}
         </section>
 
-        <div className="mx-auto max-w-6xl px-5 sm:px-8">
-
         {/* About */}
-        <section
-          id="about"
-          className="border-t border-[#F0EEE9]/12 py-20 sm:py-28"
-          aria-labelledby="about-heading"
-        >
-          <div className="grid gap-12 lg:grid-cols-12 lg:items-start">
-            <div className="lg:col-span-5">
-              <h2
-                id="about-heading"
-                className="text-2xl font-medium tracking-tight text-[#F0EEE9] sm:text-3xl"
-              >
-                About
-              </h2>
-              <p className="mt-2 text-sm text-[#9CA3AF]">{PROFILE.role}</p>
-            </div>
+        <div className="mx-auto max-w-6xl px-5 sm:px-8">
+          <section
+            id="about"
+            className="border-t border-[#F0EEE9]/12 py-20 sm:py-28"
+            aria-labelledby="about-heading"
+          >
+            <div className="grid gap-12 lg:grid-cols-12 lg:items-start">
+              <div className="lg:col-span-5">
+                <h2
+                  id="about-heading"
+                  className="text-2xl font-medium tracking-tight text-[#F0EEE9] sm:text-3xl"
+                >
+                  About
+                </h2>
+                <p className="mt-2 text-sm text-[#9CA3AF]">{PROFILE.role}</p>
+              </div>
 
-            <div className="space-y-8 lg:col-span-7">
-              <p className="max-w-[60ch] text-base leading-relaxed text-[#9CA3AF]">
-                {PROFILE.bio}
-              </p>
+              <div className="space-y-8 lg:col-span-7">
+                <p className="max-w-[60ch] text-base leading-relaxed text-[#9CA3AF]">
+                  {PROFILE.bio}
+                </p>
 
-              <div className="border border-[#F0EEE9]/12 bg-[#08090D] p-8 sm:p-10">
-                <p className="text-sm text-[#F0EEE9]">
-                  Portrait and signature canvas
-                </p>
-                <p className="mt-1.5 max-w-[46ch] text-sm text-[#9CA3AF]">
-                  Place your face photo and stylised signature SVG in{' '}
-                  <code className="text-[#7DD3D8]">assets/</code> to assemble
-                  the scroll-driven stardust reveal here.
-                </p>
+                <div className="border border-[#F0EEE9]/12 bg-[#08090D] p-8 sm:p-10">
+                  <p className="text-sm text-[#F0EEE9]">
+                    Portrait and signature canvas
+                  </p>
+                  <p className="mt-1.5 max-w-[46ch] text-sm text-[#9CA3AF]">
+                    Place your face photo and stylised signature SVG in{' '}
+                    <code className="text-[#7DD3D8]">assets/</code> to assemble
+                    the scroll-driven stardust reveal here.
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
+          </section>
+        </div>
+
+        {/* Spiral arm — interactive 3D galaxy or plain Quick view / fallback list */}
+        <section
+          id="spiral-arm"
+          className="relative w-full overflow-x-clip border-t border-[#F0EEE9]/12 bg-black"
+          aria-label="Spiral arm"
+        >
+          {useInteractiveSpiral ? (
+            <div ref={spiralTrackRef} className="relative h-[360vh] w-full">
+              <div className="sticky top-0 h-[100svh] w-full overflow-hidden">
+                <Suspense fallback={null}>
+                  <SpiralArmScene
+                    projects={PROJECTS}
+                    activeIndex={activeIndex}
+                    selectedProjectId={selectedProject?.id ?? null}
+                    onSelectProject={handleSelectPlanetFromScene}
+                    onUnavailable={handleSpiralUnavailable}
+                  />
+                </Suspense>
+
+                <SpiralArmOverlay
+                  projects={PROJECTS}
+                  activeIndex={activeIndex}
+                  selectedProjectId={selectedProject?.id ?? null}
+                  onChangeActiveIndex={handleChangeActiveIndex}
+                  onInspectProject={handleInspectProject}
+                  sceneUnavailable={spiralUnavailable}
+                />
+              </div>
+            </div>
+          ) : (
+            <SpiralArmQuickList
+              projects={PROJECTS}
+              onInspectProject={handleInspectProject}
+              fallbackNotice={!quickView && spiralUnavailable}
+            />
+          )}
         </section>
 
-        {/* Work — calm hairline index */}
-        <section
-          id="work"
-          className="border-t border-[#F0EEE9]/12 py-20 sm:py-28"
-          aria-labelledby="work-heading"
-        >
-          <div className="max-w-xl">
+        <div className="mx-auto max-w-6xl px-5 sm:px-8">
+          {/* Skills — quiet typographic columns */}
+          <section
+            id="skills"
+            className="border-t border-[#F0EEE9]/12 py-20 sm:py-28"
+            aria-labelledby="skills-heading"
+          >
             <h2
-              id="work-heading"
+              id="skills-heading"
               className="text-2xl font-medium tracking-tight text-[#F0EEE9] sm:text-3xl"
             >
-              Selected work
+              Capabilities
             </h2>
-            <p className="mt-2 text-sm text-[#9CA3AF]">
-              Each entry opens a concise project report. In the 3D phase these
-              will sit in an interactive spiral galaxy.
-            </p>
-          </div>
 
-          <ul className="mt-12 border-t border-[#F0EEE9]/12">
-            {PROJECTS.map((project) => (
-              <li
-                key={project.id}
-                className="border-b border-[#F0EEE9]/12"
-              >
-                <button
-                  type="button"
-                  onClick={(event) => {
-                    lastTriggerRef.current = event.currentTarget;
-                    setSelectedProject(project);
-                  }}
-                  className="group grid w-full gap-3 py-7 text-left transition-colors hover:bg-[#08090D]/90 sm:grid-cols-12 sm:items-baseline sm:gap-6 sm:px-3"
-                >
-                  <span className="flex items-center gap-3 sm:col-span-4">
-                    <span
-                      aria-hidden="true"
-                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                        project.accent === 'ochre'
-                          ? 'bg-[#D4A574]'
-                          : 'bg-[#7DD3D8]'
-                      }`}
-                    />
-                    <span className="font-display text-lg font-medium text-[#F0EEE9] transition-colors group-hover:text-[#7DD3D8]">
-                      {project.title}
-                    </span>
-                  </span>
-
-                  <span className="max-w-[54ch] text-sm leading-relaxed text-[#9CA3AF] sm:col-span-6">
-                    {project.summary}
-                  </span>
-
-                  <span className="flex items-center justify-between text-xs text-[#9CA3AF] sm:col-span-2 sm:justify-end sm:gap-4">
-                    <span>{project.year}</span>
-                    <span className="text-[#F0EEE9]/70 underline-offset-4 group-hover:text-[#F0EEE9] group-hover:underline">
-                      Read
-                    </span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* Skills — quiet typographic columns */}
-        <section
-          id="skills"
-          className="border-t border-[#F0EEE9]/12 py-20 sm:py-28"
-          aria-labelledby="skills-heading"
-        >
-          <h2
-            id="skills-heading"
-            className="text-2xl font-medium tracking-tight text-[#F0EEE9] sm:text-3xl"
-          >
-            Capabilities
-          </h2>
-
-          <div className="mt-12 grid gap-10 sm:grid-cols-3">
-            {SKILL_GROUPS.map((group) => (
-              <div key={group.name}>
-                <h3 className="text-sm font-medium text-[#D4A574]">
-                  {group.name}
-                </h3>
-                <ul className="mt-4 space-y-2.5 text-sm text-[#9CA3AF]">
-                  {group.skills.map((skill) => (
-                    <li key={skill}>{skill}</li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Contact */}
-        <section
-          id="contact"
-          className="border-t border-[#F0EEE9]/12 py-24 sm:py-32"
-          aria-labelledby="contact-heading"
-        >
-          <h2
-            id="contact-heading"
-            className="text-sm font-medium text-[#9CA3AF]"
-          >
-            Contact
-          </h2>
-          <p className="mt-4 max-w-[44ch] text-2xl font-medium tracking-tight text-[#F0EEE9] sm:text-4xl">
-            Let us build something thoughtful together.
-          </p>
-
-          <div className="mt-10 flex flex-col items-start gap-5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-8">
-            <a
-              href={`mailto:${PROFILE.email}`}
-              className="font-display border-b border-[#7DD3D8] pb-1 text-lg text-[#7DD3D8] transition-colors hover:border-[#D4A574] hover:text-[#D4A574]"
-            >
-              {PROFILE.email}
-            </a>
-
-            <div className="flex items-center gap-6">
-              {SOCIAL_LINKS.map((link) => (
-                <a
-                  key={link.label}
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-sm text-[#9CA3AF] transition-colors hover:text-[#F0EEE9]"
-                >
-                  {link.label}
-                </a>
+            <div className="mt-12 grid gap-10 sm:grid-cols-3">
+              {SKILL_GROUPS.map((group) => (
+                <div key={group.name}>
+                  <h3 className="text-sm font-medium text-[#D4A574]">
+                    {group.name}
+                  </h3>
+                  <ul className="mt-4 space-y-2.5 text-sm text-[#9CA3AF]">
+                    {group.skills.map((skill) => (
+                      <li key={skill}>{skill}</li>
+                    ))}
+                  </ul>
+                </div>
               ))}
             </div>
-          </div>
-        </section>
+          </section>
+
+          {/* Contact */}
+          <section
+            id="contact"
+            className="border-t border-[#F0EEE9]/12 py-24 sm:py-32"
+            aria-labelledby="contact-heading"
+          >
+            <h2
+              id="contact-heading"
+              className="text-sm font-medium text-[#9CA3AF]"
+            >
+              Contact
+            </h2>
+            <p className="mt-4 max-w-[44ch] text-2xl font-medium tracking-tight text-[#F0EEE9] sm:text-4xl">
+              Let us build something thoughtful together.
+            </p>
+
+            <div className="mt-10 flex flex-col items-start gap-5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-8">
+              <a
+                href={`mailto:${PROFILE.email}`}
+                className="font-display border-b border-[#7DD3D8] pb-1 text-lg text-[#7DD3D8] transition-colors hover:border-[#D4A574] hover:text-[#D4A574]"
+              >
+                {PROFILE.email}
+              </a>
+
+              <div className="flex items-center gap-6">
+                {SOCIAL_LINKS.map((link) => (
+                  <a
+                    key={link.label}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sm text-[#9CA3AF] transition-colors hover:text-[#F0EEE9]"
+                  >
+                    {link.label}
+                  </a>
+                ))}
+              </div>
+            </div>
+          </section>
         </div>
       </main>
 
@@ -278,11 +384,9 @@ export default function App() {
           <span>{PROFILE.location}</span>
         </div>
       </footer>
+      </div>
 
-      <ProjectModal
-        project={selectedProject}
-        onClose={handleCloseModal}
-      />
+      <ScanReport project={selectedProject} onClose={handleCloseReport} />
     </div>
   );
 }
