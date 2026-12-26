@@ -2,7 +2,6 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import {
   PROFILE,
   PROJECTS,
-  SKILL_GROUPS,
   SOCIAL_LINKS,
   type Project,
 } from './data/portfolio';
@@ -11,6 +10,7 @@ import { NebulaQuickList } from './ui/NebulaQuickList';
 import { NebulaStage } from './ui/NebulaStage';
 import { ScanReport } from './ui/ScanReport';
 import { SmoothScroll } from './ui/SmoothScroll';
+import { SolarSystemSection } from './ui/SolarSystemSection';
 
 const BlackHoleHero = lazy(() => import('./scene/BlackHoleHero'));
 const NebulaScene = lazy(() => import('./scene/NebulaScene'));
@@ -62,7 +62,7 @@ export default function App() {
     const trigger = lastTriggerRef.current;
     if (trigger) {
       requestAnimationFrame(() => {
-        if (trigger.isConnected) trigger.focus();
+        if (trigger.isConnected) trigger.focus({ preventScroll: true });
       });
     }
   }, []);
@@ -217,36 +217,14 @@ export default function App() {
             )}
           </section>
 
+          {/* Skills — realistic heliocentric solar system with orbit-click scatter */}
+          <SolarSystemSection
+            projects={PROJECTS}
+            quickView={quickView}
+            onInspectProject={handleInspectProject}
+          />
+
           <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            {/* Skills — quiet typographic columns */}
-            <section
-              id="skills"
-              className="border-t border-[#F0EEE9]/12 py-20 sm:py-28"
-              aria-labelledby="skills-heading"
-            >
-              <h2
-                id="skills-heading"
-                className="text-2xl font-medium tracking-tight text-[#F0EEE9] sm:text-3xl"
-              >
-                Capabilities
-              </h2>
-
-              <div className="mt-12 grid gap-10 sm:grid-cols-3">
-                {SKILL_GROUPS.map((group) => (
-                  <div key={group.name}>
-                    <h3 className="text-sm font-medium text-[#D4A574]">
-                      {group.name}
-                    </h3>
-                    <ul className="mt-4 space-y-2.5 text-sm text-[#9CA3AF]">
-                      {group.skills.map((skill) => (
-                        <li key={skill}>{skill}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            </section>
-
             {/* Contact */}
             <section
               id="contact"

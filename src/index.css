@@ -138,14 +138,97 @@
   animation-delay: calc(var(--reveal-index, 0) * 45ms);
 }
 
+@keyframes skill-scatter-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(
+        var(--scatter-from-x, 0px),
+        var(--scatter-from-y, -24px),
+        0
+      )
+      scale(0.92)
+      rotate(var(--scatter-rot, 0deg));
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+.skill-scatter-card {
+  animation: skill-scatter-in 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--scatter-delay, 0ms);
+}
+
+@keyframes bubble-pop-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(24px, 10px, 0) scale(0.86);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes bubble-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.skill-bubble {
+  animation:
+    bubble-pop-in 520ms cubic-bezier(0.16, 1, 0.3, 1) var(--bubble-delay, 0ms) both,
+    bubble-float var(--float-dur, 6s) ease-in-out calc(var(--bubble-delay, 0ms) + 540ms) infinite;
+}
+
+@keyframes astral-ring-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.astral-ring-spin {
+  animation: astral-ring-spin 12s linear infinite;
+}
+
+.astral-shimmer {
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 250, 238, 0.14) 50%,
+    transparent 80%
+  );
+  transform: translateX(-120%);
+  transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group:hover .astral-shimmer {
+  transform: translateX(120%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  .scan-line-reveal {
+  .scan-line-reveal,
+  .skill-scatter-card,
+  .skill-bubble,
+  .astral-ring-spin {
     animation: none;
     opacity: 1;
     transform: none;
+  }
+  .astral-shimmer {
+    display: none;
   }
   .nebula-star-pulse,
   .reticle-spin,
