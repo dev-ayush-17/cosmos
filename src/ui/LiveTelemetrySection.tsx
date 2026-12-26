@@ -1,45 +1,44 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, Minus, Square, Star, X } from 'lucide-react';
-import { TelemetryBackdrop } from './TelemetryBackdrop';
 import type {
   TelemetryData,
   TelemetrySignalDay,
 } from '../data/telemetry';
 
+const TelemetrySpaceScene = lazy(() => import('../scene/TelemetrySpaceScene'));
+
 /**
- * Lively aurora-inspired telemetry palette — crisp luminous hues
- * grounded by deep obsidian-slate surfaces so it feels energetic yet mature.
+ * Classical observatory palette harmonized with Flight Log:
+ * warm starlight ivory, engraved pewter, calibrated brass/ochre, celestial ice-slate,
+ * and quiet oxidized sage.
  */
-const SAGE = '#34D399';
-const TEAL = '#38BDF8';
-const OCHRE = '#F59E0B';
+const IVORY = '#ECE7DC';
+const BRASS = '#D4A574';
+const ICE = '#8BC6CC';
+const SAGE = '#76B597';
 
 const LANGUAGE_COLOR_MAP: Record<string, string> = {
-  TypeScript: '#38BDF8',         // Luminous sky blue
-  JavaScript: '#2DD4BF',         // Bright turquoise
-  Python: '#F59E0B',             // Rich solar amber
-  'Jupyter Notebook': '#F97316', // Vivid tangerine
-  CSS: '#A78BFA',                // Electric lavender
-  HTML: '#FB7185',               // Warm coral rose
-  Java: '#FBBF24',               // Golden amber
-  Dart: '#22D3EE',               // Crisp cyan
-  Go: '#34D399',                 // Vibrant emerald
-  Rust: '#FB923C',               // Bright copper
-  Shell: '#4ADE80',              // Mint green
-  Dockerfile: '#60A5FA',         // Clear blue
-  C: '#94A3B8',                  // Cool silver slate
-  'C++': '#E879F9',              // Orchid magenta
-  Other: '#64748B',              // Grounded slate
+  TypeScript: '#8BC6CC',         // Celestial ice-slate
+  Python: '#D4A574',             // Calibrated brass ochre
+  Dart: '#7EA1C4',               // Deep observatory blue
+  'Jupyter Notebook': '#B87D64', // Oxidized copper
+  HTML: '#C9BE98',               // Aged parchment gold
+  JavaScript: '#9E8EC9',         // Twilight violet
+  CSS: '#89A3B8',                // Cool slate
+  Java: '#B58963',               // Warm bronze
+  Go: '#76B597',                 // Oxidized sage
+  Rust: '#AE6D52',               // Dark rust
+  Other: '#767E8A',              // Engraved pewter
 };
 
 const FALLBACK_COLORS = [
-  '#38BDF8',
-  '#F59E0B',
-  '#F97316',
-  '#34D399',
-  '#A78BFA',
-  '#FB7185',
-  '#64748B',
+  '#8BC6CC',
+  '#D4A574',
+  '#7EA1C4',
+  '#B87D64',
+  '#C9BE98',
+  '#9E8EC9',
+  '#767E8A',
 ];
 
 function getLanguageColor(name: string, index: number): string {
@@ -127,7 +126,6 @@ function getHostname(url: string): string {
   }
 }
 
-/** 0..5 activity freshness score derived from real push age */
 function getFreshnessTicks(iso: string, referenceIso: string): number {
   const target = Date.parse(iso);
   const ref = Date.parse(referenceIso);
@@ -176,10 +174,8 @@ function sliceLastMonths(
   });
 }
 
-/**
- * Refined ECG heartbeat monitor in calm sage phosphor.
- */
-function HeartbeatMonitor({
+/** Restrained classical ECG pulse readout */
+function HeartbeatReadout({
   lastActivityIso,
   syncedAt,
 }: {
@@ -194,7 +190,7 @@ function HeartbeatMonitor({
     : null;
 
   return (
-    <div className="telemetry-glass flex items-center gap-4 rounded-xl px-4 py-2.5">
+    <div className="telemetry-plate flex items-center gap-4 px-4 py-2.5">
       <div className="flex items-center gap-2.5">
         <span className="relative flex h-2 w-2 shrink-0">
           <span
@@ -208,11 +204,11 @@ function HeartbeatMonitor({
           />
         </span>
         <div className="leading-tight">
-          <p className="text-xs font-medium text-[#E6E4DF]">
-            Building in workshop
+          <p className="text-xs font-medium text-[#ECE7DC]">
+            Active in workshop
           </p>
           {lastAge && (
-            <p className="font-mono text-[11px] text-[#787F8C]">
+            <p className="font-mono text-[11px] text-[#8E929B]">
               last push {lastAge}
             </p>
           )}
@@ -223,13 +219,13 @@ function HeartbeatMonitor({
         viewBox="0 0 240 42"
         className="h-7 w-24 shrink-0 overflow-visible sm:w-32"
         role="img"
-        aria-label="Heartbeat pulse indicating active development"
+        aria-label="Heartbeat pulse indicating ongoing development"
       >
         <path
           d={ecgPath}
           fill="none"
-          stroke="rgba(52, 211, 153, 0.22)"
-          strokeWidth="1.25"
+          stroke="rgba(118, 181, 151, 0.22)"
+          strokeWidth="1.2"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
@@ -237,7 +233,7 @@ function HeartbeatMonitor({
           d={ecgPath}
           fill="none"
           stroke={SAGE}
-          strokeWidth="1.75"
+          strokeWidth="1.65"
           strokeLinecap="round"
           strokeLinejoin="round"
           className="telemetry-ecg-trace"
@@ -256,7 +252,7 @@ interface StripChartProps {
   viewBoxHeight: number;
 }
 
-/** GraphQL contribution signal line (shown automatically once GITHUB_TOKEN is set in Vercel) */
+/** Classical ruled observatory strip-chart recorder */
 function SignalStripChart({
   points,
   total,
@@ -313,22 +309,22 @@ function SignalStripChart({
   const last = coords[coords.length - 1];
 
   return (
-    <div className="telemetry-glass mb-8 rounded-2xl p-5 sm:p-7">
-      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-4">
+    <div className="telemetry-plate mb-8 p-5 sm:p-7">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-4 border-b border-[#ECE7DC]/10 pb-3">
         <div className="flex items-baseline gap-3">
-          <span className="font-display text-2xl font-medium text-[#E6E4DF] tabular-nums sm:text-3xl">
+          <span className="font-display text-2xl font-medium text-[#ECE7DC] tabular-nums sm:text-3xl">
             {total.toLocaleString()}
           </span>
-          <span className="text-sm text-[#787F8C]">
+          <span className="text-sm text-[#8E929B]">
             contributions ({windowLabel})
           </span>
         </div>
         <p className="font-mono text-xs tabular-nums">
-          <span className="text-[#787F8C]">
+          <span className="text-[#8E929B]">
             {formatDateFull(inspected.date)}{' '}
           </span>
-          <span style={{ color: OCHRE }}>
-            {inspected.count} {inspected.count === 1 ? 'hit' : 'hits'}
+          <span style={{ color: BRASS }}>
+            {inspected.count} {inspected.count === 1 ? 'entry' : 'entries'}
           </span>
         </p>
       </div>
@@ -337,14 +333,14 @@ function SignalStripChart({
         viewBox={`0 0 ${viewBoxWidth} ${viewBoxHeight}`}
         className="h-36 w-full cursor-crosshair select-none overflow-visible sm:h-44"
         role="img"
-        aria-label={`Contribution signal line showing ${total} public contributions over ${windowLabel}`}
+        aria-label={`Contribution trace showing ${total} public contributions over ${windowLabel}`}
         onPointerMove={handlePointerMove}
         onPointerLeave={() => setActiveIndex(null)}
       >
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={TEAL} stopOpacity="0.22" />
-            <stop offset="100%" stopColor={TEAL} stopOpacity="0" />
+            <stop offset="0%" stopColor={ICE} stopOpacity="0.18" />
+            <stop offset="100%" stopColor={ICE} stopOpacity="0" />
           </linearGradient>
         </defs>
 
@@ -355,9 +351,9 @@ function SignalStripChart({
             y1={y}
             x2={viewBoxWidth - padRight}
             y2={y}
-            stroke="rgba(240, 238, 233, 0.08)"
+            stroke="rgba(236, 231, 220, 0.1)"
             strokeWidth="1"
-            strokeDasharray="3 4"
+            strokeDasharray="2 5"
           />
         ))}
 
@@ -365,7 +361,7 @@ function SignalStripChart({
           x={padLeft - 8}
           y={padTop + 3.5}
           textAnchor="end"
-          fill="#68707D"
+          fill="#767E8A"
           fontSize="10"
           fontFamily="ui-monospace, SFMono-Regular, monospace"
         >
@@ -375,7 +371,7 @@ function SignalStripChart({
           x={padLeft - 8}
           y={baselineY + 3.5}
           textAnchor="end"
-          fill="#68707D"
+          fill="#767E8A"
           fontSize="10"
           fontFamily="ui-monospace, SFMono-Regular, monospace"
         >
@@ -386,8 +382,8 @@ function SignalStripChart({
         <path
           d={linePath}
           fill="none"
-          stroke={TEAL}
-          strokeWidth="1.7"
+          stroke={ICE}
+          strokeWidth="1.5"
           strokeLinejoin="round"
           strokeLinecap="round"
         />
@@ -399,10 +395,10 @@ function SignalStripChart({
               y1={padTop}
               x2={inspected.x}
               y2={baselineY}
-              stroke="rgba(240, 238, 233, 0.25)"
+              stroke="rgba(236, 231, 220, 0.3)"
               strokeWidth="1"
             />
-            <circle cx={inspected.x} cy={inspected.y} r="3.6" fill="#E6E4DF" />
+            <circle cx={inspected.x} cy={inspected.y} r="3.5" fill={IVORY} />
           </>
         )}
 
@@ -411,26 +407,26 @@ function SignalStripChart({
           cy={last.y}
           r="9"
           fill="none"
-          stroke={OCHRE}
-          strokeWidth="1.2"
+          stroke={BRASS}
+          strokeWidth="1.1"
           className="telemetry-pulse-ring"
         />
-        <circle cx={last.x} cy={last.y} r="3.2" fill={OCHRE} />
+        <circle cx={last.x} cy={last.y} r="3" fill={BRASS} />
       </svg>
 
-      <div className="mt-2 flex items-center justify-between pl-9 font-mono text-[11px] text-[#68707D]">
+      <div className="mt-2 flex items-center justify-between pl-9 font-mono text-[11px] text-[#767E8A]">
         <span>{formatDateShort(coords[0].date)}</span>
         {coords.length > 4 && (
           <span>{formatDateShort(coords[Math.floor(coords.length / 2)].date)}</span>
         )}
-        <span style={{ color: OCHRE }}>{formatDateShort(last.date)}</span>
+        <span style={{ color: BRASS }}>{formatDateShort(last.date)}</span>
       </div>
     </div>
   );
 }
 
-/** Precision SVG Radial Ring Chart for overall language distribution */
-function LanguageRadialChart({
+/** Classical engraved astrolabe dial ring for overall language usage */
+function AstrolabeLanguageDial({
   languages,
   totalBytes,
   repoCount,
@@ -443,13 +439,13 @@ function LanguageRadialChart({
   hoveredLang: string | null;
   onHover: (name: string | null) => void;
 }) {
-  const size = 240;
+  const size = 250;
   const cx = size / 2;
   const cy = size / 2;
   const radius = 84;
-  const strokeWidth = 14;
+  const strokeWidth = 12;
   const circumference = 2 * Math.PI * radius;
-  const gapPx = languages.length > 1 ? 3.5 : 0;
+  const gapPx = languages.length > 1 ? 3 : 0;
 
   let cumulativeOffset = 0;
   const segments = languages.map((lang, idx) => {
@@ -469,51 +465,55 @@ function LanguageRadialChart({
     ? segments.find((s) => s.name === hoveredLang) ?? null
     : null;
 
+  const ticks = Array.from({ length: 36 }, (_, i) => i * 10);
+
   return (
-    <div className="relative mx-auto flex h-[240px] w-[240px] items-center justify-center">
-      {/* Soft atmospheric halo behind the ring */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-6 rounded-full opacity-35 blur-2xl transition-colors duration-300"
-        style={{
-          background: active
-            ? `radial-gradient(circle, ${active.color} 0%, transparent 72%)`
-            : 'radial-gradient(circle, #38BDF8 0%, #34D399 42%, transparent 74%)',
-        }}
-      />
+    <div className="relative mx-auto flex h-[250px] w-[250px] items-center justify-center">
       <svg
         viewBox={`0 0 ${size} ${size}`}
-        className="relative z-10 h-full w-full -rotate-90 overflow-visible"
+        className="h-full w-full -rotate-90 overflow-visible"
         role="img"
-        aria-label={`Overall language ring chart across ${repoCount} public repositories`}
+        aria-label={`Overall language astrolabe dial across ${repoCount} public repositories`}
       >
-        {/* Outer subtle calibration hairline */}
+        {/* Outer fine degree ring */}
         <circle
           cx={cx}
           cy={cy}
-          r={radius + 17}
+          r={radius + 20}
           fill="none"
-          stroke="rgba(240, 238, 233, 0.08)"
-          strokeWidth="1"
-          strokeDasharray="2 6"
+          stroke="rgba(236, 231, 220, 0.14)"
+          strokeWidth="0.75"
+        />
+        <circle
+          cx={cx}
+          cy={cy}
+          r={radius - 16}
+          fill="none"
+          stroke="rgba(236, 231, 220, 0.1)"
+          strokeWidth="0.75"
+          strokeDasharray="2 4"
         />
 
-        {/* Subtle quadrant tick marks */}
-        {[0, 90, 180, 270].map((deg) => {
+        {/* Classical 10-degree vernier ticks */}
+        {ticks.map((deg) => {
+          const isMajor = deg % 90 === 0;
+          const isMid = deg % 30 === 0;
           const rad = (deg * Math.PI) / 180;
-          const x1 = cx + Math.cos(rad) * (radius + 13);
-          const y1 = cy + Math.sin(rad) * (radius + 13);
-          const x2 = cx + Math.cos(rad) * (radius + 21);
-          const y2 = cy + Math.sin(rad) * (radius + 21);
+          const inner = radius + (isMajor ? 14 : isMid ? 16 : 18);
+          const outer = radius + (isMajor ? 26 : 23);
           return (
             <line
               key={deg}
-              x1={x1}
-              y1={y1}
-              x2={x2}
-              y2={y2}
-              stroke="rgba(240, 238, 233, 0.22)"
-              strokeWidth="1"
+              x1={cx + Math.cos(rad) * inner}
+              y1={cy + Math.sin(rad) * inner}
+              x2={cx + Math.cos(rad) * outer}
+              y2={cy + Math.sin(rad) * outer}
+              stroke={
+                isMajor
+                  ? 'rgba(212, 165, 116, 0.65)'
+                  : 'rgba(236, 231, 220, 0.18)'
+              }
+              strokeWidth={isMajor ? 1.1 : 0.65}
             />
           );
         })}
@@ -524,11 +524,11 @@ function LanguageRadialChart({
           cy={cy}
           r={radius}
           fill="none"
-          stroke="rgba(240, 238, 233, 0.06)"
+          stroke="rgba(236, 231, 220, 0.06)"
           strokeWidth={strokeWidth}
         />
 
-        {/* Arc segments */}
+        {/* Language arc segments */}
         {segments.map((seg) => {
           const isHovered = hoveredLang === seg.name;
           const isDimmed = hoveredLang !== null && !isHovered;
@@ -540,10 +540,10 @@ function LanguageRadialChart({
               r={radius}
               fill="none"
               stroke={seg.color}
-              strokeWidth={isHovered ? strokeWidth + 4 : strokeWidth}
+              strokeWidth={isHovered ? strokeWidth + 3.5 : strokeWidth}
               strokeDasharray={`${seg.drawLen} ${circumference}`}
               strokeDashoffset={seg.dashOffset}
-              opacity={isDimmed ? 0.26 : 1}
+              opacity={isDimmed ? 0.25 : 1}
               className="cursor-pointer transition-all duration-200"
               onMouseEnter={() => onHover(seg.name)}
               onMouseLeave={() => onHover(null)}
@@ -553,7 +553,7 @@ function LanguageRadialChart({
       </svg>
 
       {/* Center Readout */}
-      <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center px-8 text-center">
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
         {active ? (
           <>
             <span
@@ -562,20 +562,20 @@ function LanguageRadialChart({
             >
               {active.percent}%
             </span>
-            <span className="mt-1 text-xs font-medium text-[#E6E4DF]">
+            <span className="mt-1 text-xs font-medium text-[#ECE7DC]">
               {active.name}
             </span>
-            <span className="mt-0.5 font-mono text-[11px] text-[#68707D] tabular-nums">
+            <span className="mt-0.5 font-mono text-[11px] text-[#767E8A] tabular-nums">
               {formatBytes(active.bytes)}
             </span>
           </>
         ) : (
           <>
-            <span className="font-display text-2xl font-medium text-[#E6E4DF] tabular-nums">
+            <span className="font-display text-2xl font-medium text-[#ECE7DC] tabular-nums">
               {formatBytes(totalBytes)}
             </span>
-            <span className="mt-1 text-xs text-[#787F8C]">
-              {repoCount} public repos
+            <span className="mt-1 font-mono text-[11px] text-[#8E929B]">
+              {repoCount} repos
             </span>
           </>
         )}
@@ -631,28 +631,41 @@ export function LiveTelemetrySection() {
   return (
     <section
       id="telemetry"
-      className="relative overflow-hidden border-t border-[#F0EEE9]/12 bg-[#010205] py-24 sm:py-32"
+      className="relative overflow-hidden border-t border-[#ECE7DC]/12 bg-black py-24 sm:py-32"
       aria-labelledby="telemetry-heading"
     >
-      {/* Full-section animated universe starfield & aurora nebula wash */}
-      <TelemetryBackdrop />
+      {/* Flight Log 3D deep-space starfield & spiral galaxies backdrop */}
+      <Suspense fallback={null}>
+        <TelemetrySpaceScene />
+      </Suspense>
+
+      {/* Subtle top/bottom vignette to blend seamlessly into neighboring sections */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/75 via-transparent to-black/80"
+      />
+
       <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8">
-        {/* Header with subtle heartbeat monitor */}
+        {/* Header */}
         <div className="mb-12 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <h2
               id="telemetry-heading"
-              className="text-3xl font-medium tracking-tight text-[#F0EEE9] sm:text-4xl"
+              className="font-display text-3xl font-medium tracking-tight text-[#ECE7DC] sm:text-4xl"
+              style={{ textShadow: '0 2px 18px rgba(0,0,0,0.85)' }}
             >
               Live Telemetry
             </h2>
-            <p className="mt-2.5 text-base text-[#8A94A3]">
+            <p
+              className="mt-2.5 text-base text-[#A1A5AE]"
+              style={{ textShadow: '0 1px 12px rgba(0,0,0,0.9)' }}
+            >
               Signals from the workshop.
             </p>
           </div>
 
           <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5">
-            <HeartbeatMonitor
+            <HeartbeatReadout
               lastActivityIso={latestActivityIso}
               syncedAt={data.syncedAt}
             />
@@ -661,19 +674,19 @@ export function LiveTelemetrySection() {
                 href={`https://github.com/${encodeURIComponent(data.username)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-[#E6E4DF] transition-colors hover:text-[#6AB8C2]"
+                className="inline-flex items-center gap-1 font-medium text-[#ECE7DC] transition-colors hover:text-[#D4A574]"
               >
                 @{data.username}
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
-              <p className="font-mono text-[11px] text-[#68707D]">
+              <p className="font-mono text-[11px] text-[#767E8A]">
                 {formatSyncedClock(data.syncedAt)}
               </p>
             </div>
           </div>
         </div>
 
-        {/* Signal line (appears automatically once GITHUB_TOKEN is configured in Vercel) */}
+        {/* Signal strip-chart */}
         {hasSignal && data.signal && (
           <>
             <div className="hidden sm:block">
@@ -699,17 +712,16 @@ export function LiveTelemetrySection() {
           </>
         )}
 
-        {/* Main Row: Linux Terminal (left) + Repository Manifest (right) */}
+        {/* Main row: Authentic matte Unix tty terminal + Observatory repository ledger */}
         <div className="grid gap-6 lg:grid-cols-12 lg:items-stretch">
-          {/* Left: Authentic Linux Terminal */}
           {hasTransmissions && (
             <div
-              className={`telemetry-glass-terminal flex flex-col overflow-hidden rounded-2xl ${
+              className={`telemetry-tty flex flex-col ${
                 hasSystems ? 'lg:col-span-7' : 'lg:col-span-12'
               }`}
             >
-              <div className="flex items-center justify-between border-b border-[#1E232B] bg-[#12161D] px-3.5 py-2.5">
-                <div className="flex items-center gap-2 font-mono text-[11px] text-[#7D8590]">
+              <div className="flex items-center justify-between border-b border-[#ECE7DC]/12 bg-black/35 px-4 py-2.5">
+                <div className="flex items-center gap-2 font-mono text-[11px] text-[#8E929B]">
                   <span
                     className="inline-block h-1.5 w-1.5 rounded-full"
                     style={{ backgroundColor: SAGE }}
@@ -719,7 +731,7 @@ export function LiveTelemetrySection() {
                 </div>
                 <div
                   aria-hidden="true"
-                  className="flex items-center gap-3 text-[#5C6370]"
+                  className="flex items-center gap-3 text-[#656B76]"
                 >
                   <Minus className="h-3 w-3" />
                   <Square className="h-2.5 w-2.5" />
@@ -732,12 +744,12 @@ export function LiveTelemetrySection() {
                   <span className="font-semibold" style={{ color: SAGE }}>
                     lbyarinth@workshop
                   </span>
-                  <span className="text-[#7D8590]">:</span>
-                  <span className="font-semibold" style={{ color: TEAL }}>
+                  <span className="text-[#767E8A]">:</span>
+                  <span className="font-semibold" style={{ color: ICE }}>
                     ~/telemetry
                   </span>
-                  <span className="text-[#7D8590]">$ </span>
-                  <span className="text-[#D8DCE3]">
+                  <span className="text-[#767E8A]">$ </span>
+                  <span className="text-[#ECE7DC]">
                     git log --all --no-merges -n {data.transmissions.length} --oneline
                   </span>
                 </p>
@@ -751,22 +763,22 @@ export function LiveTelemetrySection() {
                           href={commit.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="group -mx-2 block rounded px-2 py-1.5 transition-colors hover:bg-[#141922]"
+                          className="group -mx-2 block border-l border-transparent px-2.5 py-1.5 transition-colors hover:border-[#D4A574]/70 hover:bg-[#ECE7DC]/[0.035]"
                         >
                           <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                            <span style={{ color: OCHRE }}>{commit.sha}</span>
-                            <span style={{ color: TEAL }}>[{commit.repo}]</span>
-                            <span className="text-[#5C6370]">
+                            <span style={{ color: BRASS }}>{commit.sha}</span>
+                            <span style={{ color: ICE }}>[{commit.repo}]</span>
+                            <span className="text-[#6E747F]">
                               {formatDateShort(commit.date)}
                               {age ? ` · ${age}` : ''}
                             </span>
                             <ArrowUpRight
                               className="ml-auto h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-100"
-                              style={{ color: SAGE }}
+                              style={{ color: BRASS }}
                               aria-hidden="true"
                             />
                           </div>
-                          <p className="mt-0.5 text-[#D8DCE3] transition-colors group-hover:text-white sm:pl-2">
+                          <p className="mt-0.5 text-[#D8D4CB] transition-colors group-hover:text-[#ECE7DC] sm:pl-2">
                             {commit.message}
                           </p>
                         </a>
@@ -775,53 +787,53 @@ export function LiveTelemetrySection() {
                   })}
                 </ul>
 
-                <p className="mt-auto flex items-center gap-1 border-t border-[#1E232B] pt-4">
+                <p className="mt-auto flex items-center gap-1 border-t border-[#ECE7DC]/10 pt-4">
                   <span className="font-semibold" style={{ color: SAGE }}>
                     lbyarinth@workshop
                   </span>
-                  <span className="text-[#7D8590]">:</span>
-                  <span className="font-semibold" style={{ color: TEAL }}>
+                  <span className="text-[#767E8A]">:</span>
+                  <span className="font-semibold" style={{ color: ICE }}>
                     ~/telemetry
                   </span>
-                  <span className="text-[#7D8590]">$</span>
+                  <span className="text-[#767E8A]">$</span>
                   <span
                     aria-hidden="true"
                     className="telemetry-cursor ml-1 inline-block h-3.5 w-2"
-                    style={{ backgroundColor: SAGE }}
+                    style={{ backgroundColor: BRASS }}
                   />
                 </p>
               </div>
             </div>
           )}
 
-          {/* Right: Active Systems — Realistic Repository Manifest */}
+          {/* Active Systems — Ruled Observatory Repository Ledger */}
           {hasSystems && (
             <div
-              className={`telemetry-glass flex flex-col overflow-hidden rounded-2xl ${
+              className={`telemetry-plate flex flex-col ${
                 hasTransmissions ? 'lg:col-span-5' : 'lg:col-span-12'
               }`}
             >
-              <div className="flex items-baseline justify-between border-b border-[#F0EEE9]/10 px-5 py-3.5">
-                <h3 className="font-display text-sm font-medium text-[#E6E4DF]">
+              <div className="flex items-baseline justify-between border-b border-[#ECE7DC]/12 px-5 py-3.5">
+                <h3 className="font-display text-sm font-medium text-[#ECE7DC]">
                   Active systems
                 </h3>
-                <span className="font-mono text-[11px] text-[#68707D]">
-                  {data.activeSystems.length} featured repos
+                <span className="font-mono text-[11px] text-[#767E8A]">
+                  {data.activeSystems.length} charted repos
                 </span>
               </div>
 
-              <ul className="flex flex-1 flex-col divide-y divide-[#F0EEE9]/8">
+              <ul className="flex flex-1 flex-col divide-y divide-[#ECE7DC]/10">
                 {data.activeSystems.map((repo, idx) => {
                   const langColor = repo.language
                     ? getLanguageColor(repo.language, idx)
-                    : '#68707D';
+                    : '#767E8A';
                   const age = formatRelativeAge(repo.pushedAt, data.syncedAt);
                   const ticks = getFreshnessTicks(repo.pushedAt, data.syncedAt);
 
                   return (
                     <li
                       key={repo.name}
-                      className="group flex flex-1 flex-col justify-between px-5 py-4 transition-colors hover:bg-[#101622]"
+                      className="group flex flex-1 flex-col justify-between px-5 py-4 transition-colors hover:bg-[#ECE7DC]/[0.03]"
                     >
                       <div>
                         <div className="flex items-center justify-between gap-3">
@@ -829,14 +841,14 @@ export function LiveTelemetrySection() {
                             href={repo.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex min-w-0 items-center gap-2 font-display text-[15px] font-medium text-[#E6E4DF] transition-colors group-hover:text-white"
+                            className="inline-flex min-w-0 items-center gap-2 font-display text-[15px] font-medium text-[#ECE7DC] transition-colors group-hover:text-white"
                           >
                             <span
                               aria-hidden="true"
                               className="h-2 w-2 shrink-0 rounded-full"
                               style={{
                                 backgroundColor: repo.homepage ? SAGE : 'transparent',
-                                border: `1.5px solid ${repo.homepage ? SAGE : '#5C6370'}`,
+                                border: `1.25px solid ${repo.homepage ? SAGE : '#6E747F'}`,
                               }}
                             />
                             <span className="truncate">{repo.name}</span>
@@ -846,7 +858,7 @@ export function LiveTelemetrySection() {
                             {repo.stars > 0 && (
                               <span
                                 className="inline-flex items-center gap-1"
-                                style={{ color: OCHRE }}
+                                style={{ color: BRASS }}
                               >
                                 <Star className="h-3 w-3" aria-hidden="true" />
                                 {repo.stars}
@@ -857,7 +869,7 @@ export function LiveTelemetrySection() {
                                 href={repo.homepage}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 font-mono text-[#7D8590] transition-colors hover:text-[#6FB892]"
+                                className="inline-flex items-center gap-1 font-mono text-[#8E929B] transition-colors hover:text-[#D4A574]"
                                 title={`Open ${getHostname(repo.homepage)}`}
                               >
                                 <span className="hidden max-w-[130px] truncate xl:inline">
@@ -867,7 +879,7 @@ export function LiveTelemetrySection() {
                                 <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                               </a>
                             ) : (
-                              <span className="font-mono text-[#525864]">
+                              <span className="font-mono text-[#5C626D]">
                                 source
                               </span>
                             )}
@@ -875,14 +887,14 @@ export function LiveTelemetrySection() {
                         </div>
 
                         {repo.description && (
-                          <p className="mt-1.5 line-clamp-2 pl-4 text-xs leading-relaxed text-[#7D8590]">
+                          <p className="mt-1.5 line-clamp-2 pl-4 text-xs leading-relaxed text-[#8E929B]">
                             {repo.description}
                           </p>
                         )}
                       </div>
 
                       <div className="mt-3 flex items-center justify-between gap-3 pl-4 text-[11px]">
-                        <span className="inline-flex items-center gap-2 text-[#9AA2AE]">
+                        <span className="inline-flex items-center gap-2 text-[#B8B4AC]">
                           <span
                             aria-hidden="true"
                             className="h-1.5 w-1.5 rounded-full"
@@ -905,13 +917,13 @@ export function LiveTelemetrySection() {
                                   backgroundColor:
                                     n <= ticks
                                       ? langColor
-                                      : 'rgba(240, 238, 233, 0.1)',
+                                      : 'rgba(236, 231, 220, 0.1)',
                                 }}
                               />
                             ))}
                           </span>
                           {age && (
-                            <span className="font-mono text-[#68707D] tabular-nums">
+                            <span className="font-mono text-[#767E8A] tabular-nums">
                               {age}
                             </span>
                           )}
@@ -925,27 +937,26 @@ export function LiveTelemetrySection() {
           )}
         </div>
 
-        {/* Bottom Row: Overall Language Composition (Radial Ring + Ranked Precision Table) */}
+        {/* Bottom row: Classical Astrolabe Dial + Ruled Index Table */}
         {hasLanguages && (
-          <div className="telemetry-glass mt-6 rounded-2xl p-5 sm:p-8">
-            <div className="mb-8 flex flex-wrap items-baseline justify-between gap-3 border-b border-[#F0EEE9]/8 pb-4">
+          <div className="telemetry-plate mt-6 p-5 sm:p-8">
+            <div className="mb-8 flex flex-wrap items-baseline justify-between gap-3 border-b border-[#ECE7DC]/12 pb-4">
               <div>
-                <h3 className="font-display text-base font-medium text-[#E6E4DF]">
+                <h3 className="font-display text-base font-medium text-[#ECE7DC]">
                   Language distribution
                 </h3>
-                <p className="mt-1 text-xs text-[#787F8C]">
+                <p className="mt-1 text-xs text-[#8E929B]">
                   Aggregate code volume across {repoCount} public repositories
                 </p>
               </div>
-              <span className="font-mono text-xs text-[#68707D] tabular-nums">
+              <span className="font-mono text-xs text-[#767E8A] tabular-nums">
                 {formatBytes(totalBytes)} indexed
               </span>
             </div>
 
             <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
-              {/* Left: Precision Radial Ring */}
               <div className="lg:col-span-5">
-                <LanguageRadialChart
+                <AstrolabeLanguageDial
                   languages={data.languages}
                   totalBytes={totalBytes}
                   repoCount={repoCount}
@@ -954,16 +965,15 @@ export function LiveTelemetrySection() {
                 />
               </div>
 
-              {/* Right: Clean Ranked Breakdown Table */}
               <div className="lg:col-span-7">
-                <div className="mb-2 grid grid-cols-12 gap-3 px-2 font-mono text-[10px] text-[#5C6370]">
+                <div className="mb-2 grid grid-cols-12 gap-3 px-2 font-mono text-[10px] text-[#6E747F]">
                   <span className="col-span-5 sm:col-span-4">language</span>
                   <span className="col-span-3 hidden sm:block">proportion</span>
                   <span className="col-span-4 text-right sm:col-span-3">volume</span>
                   <span className="col-span-3 text-right sm:col-span-2">share</span>
                 </div>
 
-                <ul className="divide-y divide-[#F0EEE9]/8 border-t border-[#F0EEE9]/8">
+                <ul className="divide-y divide-[#ECE7DC]/10 border-y border-[#ECE7DC]/10">
                   {data.languages.map((lang, idx) => {
                     const color = getLanguageColor(lang.name, idx);
                     const relWidth = Math.max(
@@ -980,22 +990,22 @@ export function LiveTelemetrySection() {
                         onMouseLeave={() => setHoveredLang(null)}
                         style={{ opacity: isDimmed ? 0.42 : 1 }}
                         className={`grid grid-cols-12 items-center gap-3 px-2 py-3 text-sm transition-all duration-200 ${
-                          isHovered ? 'bg-[#111827]' : ''
+                          isHovered ? 'bg-[#ECE7DC]/[0.04]' : ''
                         }`}
                       >
                         <span className="col-span-5 flex min-w-0 items-center gap-2.5 sm:col-span-4">
                           <span
                             aria-hidden="true"
-                            className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
+                            className="h-2.5 w-2.5 shrink-0"
                             style={{ backgroundColor: color }}
                           />
-                          <span className="truncate text-[#D8DCE3]">
+                          <span className="truncate text-[#DDD8CE]">
                             {lang.name}
                           </span>
                         </span>
 
                         <span className="col-span-3 hidden sm:block">
-                          <span className="block h-1.5 w-full overflow-hidden bg-[#F0EEE9]/8">
+                          <span className="block h-1 w-full overflow-hidden bg-[#ECE7DC]/10">
                             <span
                               className="block h-full transition-all duration-300"
                               style={{
@@ -1006,13 +1016,13 @@ export function LiveTelemetrySection() {
                           </span>
                         </span>
 
-                        <span className="col-span-4 text-right font-mono text-xs text-[#68707D] tabular-nums sm:col-span-3">
+                        <span className="col-span-4 text-right font-mono text-xs text-[#767E8A] tabular-nums sm:col-span-3">
                           {formatBytes(lang.bytes)}
                         </span>
 
                         <span
                           className="col-span-3 text-right font-mono text-xs font-medium tabular-nums sm:col-span-2"
-                          style={{ color: isHovered ? color : '#E6E4DF' }}
+                          style={{ color: isHovered ? color : IVORY }}
                         >
                           {lang.percent}%
                         </span>
