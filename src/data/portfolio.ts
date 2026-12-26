@@ -1,14 +1,14 @@
 export interface Project {
   id: string;
-  code: string;
   title: string;
+  year: string;
   summary: string;
   problem: string;
   role: string;
   tech: string[];
   liveUrl: string;
   codeUrl: string;
-  sectorColor: 'cyan' | 'amber';
+  accent: 'aurora' | 'ochre';
 }
 
 export interface SkillGroup {
@@ -16,82 +16,87 @@ export interface SkillGroup {
   skills: string[];
 }
 
-export const PILOT_PROFILE = {
-  callsign: 'COMMANDER',
+export const PROFILE = {
   name: 'Your Name',
-  tagline: 'Creative Developer & Interactive 3D Engineer',
-  bio: 'Placeholder pilot log: Replace this with your short story once your final content is ready. This section will pair with the scroll-driven stardust face particle cloud and stylised signature SVG.',
-  location: 'Sector 01 · Earth Orbit',
+  role: 'Creative developer and interactive 3D engineer',
+  intro:
+    'I design and build quiet, responsive interfaces and real-time WebGL experiences that stay fast on everyday devices.',
+  bio: 'Replace this paragraph with a short note about how you work, what you care about building, and what you are exploring next. Alongside this text, the page will assemble a scroll-driven stardust portrait and your stylised signature.',
+  location: 'Earth orbit, open to remote work',
+  email: 'hello@example.com',
 };
 
 export const PROJECTS: Project[] = [
   {
-    id: 'nebula-ui',
-    code: 'PRJ-01',
-    title: 'Nebula HUD System',
-    summary: 'Modular telemetry interface for real-time spatial data.',
-    problem: 'Operators needed low-latency visual status across dozens of live sensors without visual clutter.',
-    role: 'Lead Frontend & Shader Engineer',
+    id: 'nebula-interface',
+    title: 'Nebula Interface',
+    year: '2026',
+    summary: 'Spatial telemetry workspace designed for clarity under heavy data loads.',
+    problem:
+      'Operators needed to read dozens of live signals at once without competing alerts or visual fatigue.',
+    role: 'Frontend architecture and shaders',
     tech: ['React', 'TypeScript', 'Tailwind CSS', 'Three.js'],
     liveUrl: '#',
     codeUrl: '#',
-    sectorColor: 'cyan',
+    accent: 'aurora',
   },
   {
     id: 'event-horizon',
-    code: 'PRJ-02',
-    title: 'Event Horizon Sim',
-    summary: 'Interactive gravitational lensing shader experiment.',
-    problem: 'Make orbital mechanics and light-bending intuition accessible directly in the browser at 60 FPS.',
-    role: 'Creative Technologist',
+    title: 'Event Horizon Study',
+    year: '2026',
+    summary: 'Real-time gravitational lensing experiment running smoothly in the browser.',
+    problem:
+      'Show how mass bends light interactively on both desktop and mobile GPUs without heavy assets.',
+    role: 'Shader authoring and interaction design',
     tech: ['Three.js', 'GLSL', 'Vite', 'GSAP'],
     liveUrl: '#',
     codeUrl: '#',
-    sectorColor: 'amber',
+    accent: 'ochre',
   },
   {
     id: 'orbital-relay',
-    code: 'PRJ-03',
     title: 'Orbital Relay',
-    summary: 'Minimal command palette and keyboard-first workspace.',
-    problem: 'Power users wanted instant section jumps and zero-mouse navigation across complex views.',
-    role: 'Full-Stack Developer',
+    year: '2025',
+    summary: 'Keyboard-first workspace and command launcher for deep-focus navigation.',
+    problem:
+      'Frequent users spent too much time clicking through nested menus to switch views and tasks.',
+    role: 'Design and full-stack engineering',
     tech: ['React', 'TypeScript', 'Lenis', 'Node.js'],
     liveUrl: '#',
     codeUrl: '#',
-    sectorColor: 'cyan',
+    accent: 'aurora',
   },
   {
     id: 'stardust-engine',
-    code: 'PRJ-04',
     title: 'Stardust Engine',
-    summary: 'GPU particle morphing pipeline for scroll storytelling.',
-    problem: 'Morph tens of thousands of particles smoothly on both desktop and mobile GPUs.',
-    role: 'Graphics Programmer',
+    year: '2025',
+    summary: 'GPU particle morphing system built for scroll-linked visual storytelling.',
+    problem:
+      'Keep tens of thousands of particles fluid across varied hardware while respecting reduced-motion settings.',
+    role: 'Graphics programming',
     tech: ['WebGL', 'GLSL', 'React Three Fiber', 'Drei'],
     liveUrl: '#',
     codeUrl: '#',
-    sectorColor: 'amber',
+    accent: 'ochre',
   },
 ];
 
 export const SKILL_GROUPS: SkillGroup[] = [
   {
-    name: 'Navigation & UI',
-    skills: ['React', 'TypeScript', 'Tailwind CSS', 'Accessibility', 'Responsive Design'],
+    name: 'Interface',
+    skills: ['React', 'TypeScript', 'Tailwind CSS', 'Accessibility', 'Responsive layout'],
   },
   {
-    name: 'Propulsion & 3D',
-    skills: ['Three.js', 'React Three Fiber', 'Drei', 'GLSL Shaders', 'GSAP', 'Lenis'],
+    name: 'Graphics and motion',
+    skills: ['Three.js', 'React Three Fiber', 'Drei', 'GLSL shaders', 'GSAP', 'Lenis'],
   },
   {
-    name: 'Telemetry & Ops',
-    skills: ['Vite', 'Git & GitHub', 'Vercel', 'Lighthouse', 'Node.js'],
+    name: 'Delivery',
+    skills: ['Vite', 'Git and GitHub', 'Vercel', 'Lighthouse', 'Node.js'],
   },
 ];
 
-export const CONTACT_LINKS = {
-  email: 'mailto:hello@example.com',
-  github: 'https://github.com',
-  linkedin: 'https://linkedin.com',
-};
+export const SOCIAL_LINKS = [
+  { label: 'GitHub', href: 'https://github.com' },
+  { label: 'LinkedIn', href: 'https://linkedin.com' },
+];

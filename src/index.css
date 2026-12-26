@@ -1,21 +1,27 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Orbitron", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --color-space-950: #050814;
-  --color-space-900: #0a1026;
-  --color-space-800: #111a3b;
-  --color-hud-cyan: #67e8f9;
-  --color-hud-amber: #fbbf24;
+  --color-void: #000000;
+  --color-obsidian: #08090d;
+  --color-starlight: #f0eee9;
+  --color-nebula: #9ca3af;
+  --color-aurora: #7dd3d8;
+  --color-ochre: #d4a574;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
-    background-color: var(--color-space-950);
-    color: #e2e8f0;
+    background-color: var(--color-void);
+    color: var(--color-starlight);
     font-family: var(--font-sans);
+  }
+
+  body {
+    background-color: var(--color-void);
+    color: var(--color-starlight);
   }
 
   h1,
@@ -26,9 +32,14 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-hud-cyan);
-    outline-offset: 3px;
+    outline: 2px solid var(--color-aurora);
+    outline-offset: 4px;
   }
+}
+
+.cosmos-horizon {
+  background:
+    radial-gradient(circle at 50% 50%, #000000 0%, #000000 34%, rgba(212, 165, 116, 0.34) 41%, rgba(125, 211, 216, 0.16) 52%, rgba(30, 41, 66, 0.12) 66%, transparent 78%);
 }
 
 @media (prefers-reduced-motion: reduce) {

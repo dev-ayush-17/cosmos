@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { ArrowDown, Mail, Orbit, Radio, Sparkles } from 'lucide-react';
 import {
-  CONTACT_LINKS,
-  PILOT_PROFILE,
+  PROFILE,
   PROJECTS,
   SKILL_GROUPS,
+  SOCIAL_LINKS,
   type Project,
 } from './data/portfolio';
 import { HudHeader } from './ui/HudHeader';
@@ -15,10 +14,10 @@ export default function App() {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
 
   return (
-    <div className="min-h-screen bg-[#050814] text-slate-100">
+    <div id="top" className="min-h-screen bg-black text-[#F0EEE9]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-cyan-300 focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-[#050814]"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-md focus:bg-[#7DD3D8] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-black"
       >
         Skip to main content
       </a>
@@ -28,182 +27,164 @@ export default function App() {
         onToggleQuickView={() => setQuickView((prev) => !prev)}
       />
 
-      <main id="main-content" className="mx-auto max-w-6xl px-4 sm:px-6">
-        {/* HERO — Black Hole placeholder */}
-        <section
-          id="hero"
-          className="relative flex min-h-[82vh] flex-col items-center justify-center py-20 text-center"
-        >
+      <main id="main-content" className="mx-auto max-w-6xl px-5 sm:px-8">
+        {/* Hero — asymmetric black-canvas opening */}
+        <section className="grid min-h-[82vh] items-center gap-12 py-20 lg:grid-cols-12 lg:py-28">
+          <div className="lg:col-span-7">
+            <h1 className="text-4xl font-medium tracking-tight text-[#F0EEE9] sm:text-6xl lg:text-[4.25rem] lg:leading-[1.06]">
+              Quiet interfaces for complex, living space.
+            </h1>
+            <p className="mt-6 max-w-[54ch] text-base leading-relaxed text-[#9CA3AF] sm:text-lg">
+              {PROFILE.intro}
+            </p>
+
+            <div className="mt-10 flex flex-wrap items-center gap-7 text-sm">
+              <a
+                href="#work"
+                className="rounded-md bg-[#F0EEE9] px-5 py-2.5 font-medium text-black transition-colors hover:bg-[#7DD3D8]"
+              >
+                Explore work
+              </a>
+              <a
+                href="#contact"
+                className="border-b border-[#F0EEE9]/30 pb-0.5 text-[#F0EEE9]/90 transition-colors hover:border-[#D4A574] hover:text-[#D4A574]"
+              >
+                Get in touch
+              </a>
+            </div>
+          </div>
+
           {!quickView && (
             <div
               aria-hidden="true"
-              className="pointer-events-none mb-8 flex h-44 w-44 items-center justify-center rounded-full border border-cyan-400/25 bg-[radial-gradient(circle_at_center,#000_32%,#0a1026_55%,rgba(103,232,249,0.2)_72%,transparent_100%)] shadow-[0_0_80px_rgba(103,232,249,0.16)] sm:h-56 sm:w-56"
+              className="flex items-center justify-center lg:col-span-5"
             >
-              <Orbit className="h-14 w-14 text-amber-400/75" />
+              <div className="cosmos-horizon relative h-64 w-64 rounded-full sm:h-80 sm:w-80 lg:h-[22rem] lg:w-[22rem]">
+                <div className="absolute inset-[18%] rounded-full border border-[#D4A574]/25" />
+                <div className="absolute inset-[31%] rounded-full border border-[#7DD3D8]/20 bg-black" />
+              </div>
             </div>
           )}
-
-          <p className="font-display text-xs tracking-[0.3em] text-amber-400 uppercase">
-            {PILOT_PROFILE.callsign} · Ready for Launch
-          </p>
-          <h1 className="mt-4 max-w-3xl text-3xl font-extrabold tracking-tight text-slate-50 sm:text-5xl md:text-6xl">
-            Interactive 3D Portfolio
-          </h1>
-          <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
-            {PILOT_PROFILE.tagline}. Built with React, TypeScript, Three.js,
-            and GLSL shaders.
-          </p>
-
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <a
-              href="#projects"
-              className="inline-flex items-center gap-2 rounded-lg bg-cyan-300 px-5 py-2.5 text-xs font-semibold tracking-wider text-[#050814] uppercase transition-colors hover:bg-amber-300"
-            >
-              Explore Galaxy
-              <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
-            </a>
-            <a
-              href="#contact"
-              className="inline-flex items-center gap-2 rounded-lg border border-cyan-400/35 px-5 py-2.5 text-xs font-semibold tracking-wider text-cyan-200 uppercase transition-colors hover:border-amber-400/60 hover:text-amber-200"
-            >
-              Send Transmission
-            </a>
-          </div>
         </section>
 
-        {/* BIO — Pilot Profile & Stardust Face placeholder */}
+        {/* About */}
         <section
-          id="bio"
-          className="border-t border-cyan-400/15 py-20"
-          aria-labelledby="bio-heading"
+          id="about"
+          className="border-t border-[#F0EEE9]/12 py-20 sm:py-28"
+          aria-labelledby="about-heading"
         >
-          <div className="grid gap-10 md:grid-cols-2 md:items-center">
-            <div>
-              <p className="font-display text-xs tracking-[0.25em] text-cyan-300 uppercase">
-                Sector 01 · Pilot Profile
-              </p>
+          <div className="grid gap-12 lg:grid-cols-12 lg:items-start">
+            <div className="lg:col-span-5">
               <h2
-                id="bio-heading"
-                className="mt-2 text-2xl font-bold text-slate-50 sm:text-3xl"
+                id="about-heading"
+                className="text-2xl font-medium tracking-tight text-[#F0EEE9] sm:text-3xl"
               >
-                {PILOT_PROFILE.name}
+                About
               </h2>
-              <p className="mt-4 text-sm leading-relaxed text-slate-300 sm:text-base">
-                {PILOT_PROFILE.bio}
-              </p>
-              <p className="mt-4 text-xs tracking-wider text-amber-300 uppercase">
-                {PILOT_PROFILE.location}
-              </p>
+              <p className="mt-2 text-sm text-[#9CA3AF]">{PROFILE.role}</p>
             </div>
 
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-cyan-400/20 bg-[#0a1026]/80 p-8 text-center">
-              <Sparkles
-                className="h-10 w-10 text-cyan-300"
-                aria-hidden="true"
-              />
-              <p className="mt-3 text-xs tracking-widest text-slate-300 uppercase">
-                Stardust Face &amp; Signature Slot
+            <div className="space-y-8 lg:col-span-7">
+              <p className="max-w-[60ch] text-base leading-relaxed text-[#9CA3AF]">
+                {PROFILE.bio}
               </p>
-              <p className="mt-1 text-xs text-slate-400">
-                Add photo and stylised SVG to <code>assets/</code> for Phase 4.
-              </p>
+
+              <div className="border border-[#F0EEE9]/12 bg-[#08090D] p-8 sm:p-10">
+                <p className="text-sm text-[#F0EEE9]">
+                  Portrait and signature canvas
+                </p>
+                <p className="mt-1.5 max-w-[46ch] text-sm text-[#9CA3AF]">
+                  Place your face photo and stylised signature SVG in{' '}
+                  <code className="text-[#7DD3D8]">assets/</code> to assemble
+                  the scroll-driven stardust reveal here.
+                </p>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* PROJECTS — Spiral Galaxy placeholder */}
+        {/* Work — calm hairline index */}
         <section
-          id="projects"
-          className="border-t border-cyan-400/15 py-20"
-          aria-labelledby="projects-heading"
+          id="work"
+          className="border-t border-[#F0EEE9]/12 py-20 sm:py-28"
+          aria-labelledby="work-heading"
         >
-          <p className="font-display text-xs tracking-[0.25em] text-cyan-300 uppercase">
-            Sector 02 · Spiral Galaxy
-          </p>
-          <h2
-            id="projects-heading"
-            className="mt-2 text-2xl font-bold text-slate-50 sm:text-3xl"
-          >
-            Selected Missions
-          </h2>
-          <p className="mt-2 max-w-xl text-sm text-slate-300">
-            Select any planet card to open its scan report HUD panel.
-          </p>
-
-          <div className="mt-8 grid gap-4 sm:grid-cols-2">
-            {PROJECTS.map((project) => (
-              <button
-                key={project.id}
-                type="button"
-                onClick={() => setSelectedProject(project)}
-                className="group rounded-2xl border border-cyan-400/20 bg-[#0a1026]/80 p-6 text-left transition-colors hover:border-cyan-300/60 hover:bg-[#111a3b]/70"
-              >
-                <div className="flex items-center justify-between">
-                  <span
-                    className={`font-display text-xs tracking-[0.2em] uppercase ${
-                      project.sectorColor === 'amber'
-                        ? 'text-amber-400'
-                        : 'text-cyan-300'
-                    }`}
-                  >
-                    {project.code}
-                  </span>
-                  <span className="text-xs text-slate-400 group-hover:text-cyan-200">
-                    Open Scan →
-                  </span>
-                </div>
-                <h3 className="mt-3 text-lg font-bold text-slate-50">
-                  {project.title}
-                </h3>
-                <p className="mt-2 text-sm text-slate-300">{project.summary}</p>
-                <ul className="mt-4 flex flex-wrap gap-1.5">
-                  {project.tech.map((item) => (
-                    <li
-                      key={item}
-                      className="rounded-full border border-cyan-400/15 bg-cyan-950/30 px-2.5 py-0.5 text-[11px] text-cyan-100"
-                    >
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </button>
-            ))}
+          <div className="max-w-xl">
+            <h2
+              id="work-heading"
+              className="text-2xl font-medium tracking-tight text-[#F0EEE9] sm:text-3xl"
+            >
+              Selected work
+            </h2>
+            <p className="mt-2 text-sm text-[#9CA3AF]">
+              Each entry opens a concise project report. In the 3D phase these
+              will sit in an interactive spiral galaxy.
+            </p>
           </div>
+
+          <ul className="mt-12 border-t border-[#F0EEE9]/12">
+            {PROJECTS.map((project) => (
+              <li
+                key={project.id}
+                className="border-b border-[#F0EEE9]/12"
+              >
+                <button
+                  type="button"
+                  onClick={() => setSelectedProject(project)}
+                  className="group grid w-full gap-3 py-7 text-left transition-colors hover:bg-[#08090D]/90 sm:grid-cols-12 sm:items-baseline sm:gap-6 sm:px-3"
+                >
+                  <span className="flex items-center gap-3 sm:col-span-4">
+                    <span
+                      aria-hidden="true"
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                        project.accent === 'ochre'
+                          ? 'bg-[#D4A574]'
+                          : 'bg-[#7DD3D8]'
+                      }`}
+                    />
+                    <span className="font-display text-lg font-medium text-[#F0EEE9] transition-colors group-hover:text-[#7DD3D8]">
+                      {project.title}
+                    </span>
+                  </span>
+
+                  <span className="max-w-[54ch] text-sm leading-relaxed text-[#9CA3AF] sm:col-span-6">
+                    {project.summary}
+                  </span>
+
+                  <span className="flex items-center justify-between text-xs text-[#9CA3AF] sm:col-span-2 sm:justify-end sm:gap-4">
+                    <span>{project.year}</span>
+                    <span className="text-[#F0EEE9]/70 underline-offset-4 group-hover:text-[#F0EEE9] group-hover:underline">
+                      Read
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </section>
 
-        {/* SKILLS — Constellations */}
+        {/* Skills — quiet typographic columns */}
         <section
           id="skills"
-          className="border-t border-cyan-400/15 py-20"
+          className="border-t border-[#F0EEE9]/12 py-20 sm:py-28"
           aria-labelledby="skills-heading"
         >
-          <p className="font-display text-xs tracking-[0.25em] text-cyan-300 uppercase">
-            Sector 03 · Constellations
-          </p>
           <h2
             id="skills-heading"
-            className="mt-2 text-2xl font-bold text-slate-50 sm:text-3xl"
+            className="text-2xl font-medium tracking-tight text-[#F0EEE9] sm:text-3xl"
           >
-            Core Systems
+            Capabilities
           </h2>
 
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
+          <div className="mt-12 grid gap-10 sm:grid-cols-3">
             {SKILL_GROUPS.map((group) => (
-              <div
-                key={group.name}
-                className="rounded-2xl border border-cyan-400/20 bg-[#0a1026]/80 p-5"
-              >
-                <h3 className="font-display text-sm font-semibold tracking-wider text-amber-300 uppercase">
+              <div key={group.name}>
+                <h3 className="text-sm font-medium text-[#D4A574]">
                   {group.name}
                 </h3>
-                <ul className="mt-3 flex flex-wrap gap-2">
+                <ul className="mt-4 space-y-2.5 text-sm text-[#9CA3AF]">
                   {group.skills.map((skill) => (
-                    <li
-                      key={skill}
-                      className="rounded-full border border-cyan-400/20 bg-cyan-950/25 px-3 py-1 text-xs text-slate-200"
-                    >
-                      {skill}
-                    </li>
+                    <li key={skill}>{skill}</li>
                   ))}
                 </ul>
               </div>
@@ -211,60 +192,50 @@ export default function App() {
           </div>
         </section>
 
-        {/* CONTACT — Transmission Finale */}
+        {/* Contact */}
         <section
           id="contact"
-          className="border-t border-cyan-400/15 py-20 text-center"
+          className="border-t border-[#F0EEE9]/12 py-24 sm:py-32"
           aria-labelledby="contact-heading"
         >
-          <Radio
-            className="mx-auto h-8 w-8 text-amber-400"
-            aria-hidden="true"
-          />
-          <p className="font-display mt-3 text-xs tracking-[0.25em] text-cyan-300 uppercase">
-            Sector 04 · Open Channel
-          </p>
           <h2
             id="contact-heading"
-            className="mt-2 text-2xl font-bold text-slate-50 sm:text-3xl"
+            className="text-sm font-medium text-[#9CA3AF]"
           >
-            Send a Transmission
+            Contact
           </h2>
-          <p className="mx-auto mt-3 max-w-md text-sm text-slate-300">
-            Ready to collaborate on interactive web experiences or 3D
-            interfaces? Reach out on any frequency below.
+          <p className="mt-4 max-w-[44ch] text-2xl font-medium tracking-tight text-[#F0EEE9] sm:text-4xl">
+            Let us build something thoughtful together.
           </p>
 
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-10 flex flex-wrap items-center gap-8">
             <a
-              href={CONTACT_LINKS.email}
-              className="inline-flex items-center gap-2 rounded-lg bg-cyan-300 px-5 py-2.5 text-xs font-semibold tracking-wider text-[#050814] uppercase transition-colors hover:bg-amber-300"
+              href={`mailto:${PROFILE.email}`}
+              className="font-display border-b border-[#7DD3D8] pb-1 text-lg text-[#7DD3D8] transition-colors hover:border-[#D4A574] hover:text-[#D4A574]"
             >
-              <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-              Say Hello
+              {PROFILE.email}
             </a>
-            <a
-              href={CONTACT_LINKS.github}
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-lg border border-cyan-400/35 px-4 py-2.5 text-xs font-semibold tracking-wider text-cyan-200 uppercase transition-colors hover:border-amber-400/60 hover:text-amber-200"
-            >
-              GitHub
-            </a>
-            <a
-              href={CONTACT_LINKS.linkedin}
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-lg border border-cyan-400/35 px-4 py-2.5 text-xs font-semibold tracking-wider text-cyan-200 uppercase transition-colors hover:border-amber-400/60 hover:text-amber-200"
-            >
-              LinkedIn
-            </a>
+
+            {SOCIAL_LINKS.map((link) => (
+              <a
+                key={link.label}
+                href={link.href}
+                target="_blank"
+                rel="noreferrer"
+                className="text-sm text-[#9CA3AF] transition-colors hover:text-[#F0EEE9]"
+              >
+                {link.label}
+              </a>
+            ))}
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-cyan-400/10 py-6 text-center text-xs text-slate-400">
-        Starship Commander Portfolio · Skeleton Build
+      <footer className="border-t border-[#F0EEE9]/10 py-8">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 text-xs text-[#7C8494] sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <span>{PROFILE.name}</span>
+          <span>{PROFILE.location}</span>
+        </div>
       </footer>
 
       <ProjectModal
