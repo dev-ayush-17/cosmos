@@ -15,9 +15,9 @@ const MOBILE_STARS: Array<{ xOffset: number; size: number }> = [
 ];
 
 /**
- * Optical telescope diffraction-spike star inspired by JWST photography:
- * blazing white-hot pinpoint Airy core + razor-fine 6-point hexagonal spikes
- * rendered with pure CSS gradients (immune to SVG zero-height bounding-box bugs).
+ * Radiant deep-sky astrophotography star matching the user's wallpaper:
+ * blazing white pinpoint Airy core + soft atmospheric blue/tinted scattering halo
+ * + razor-fine 4-point Newtonian cross diffraction spikes & subtle diagonal flare.
  */
 function RealStarGlyph({
   color,
@@ -30,9 +30,9 @@ function RealStarGlyph({
   active: boolean;
   delay?: string;
 }) {
-  const box = Math.round(size * 3.0);
-  const spikeGrad = `linear-gradient(90deg, transparent 0%, ${color}77 20%, ${color}ee 42%, #FFFFFF 50%, ${color}ee 58%, ${color}77 80%, transparent 100%)`;
-  const vertGrad = `linear-gradient(180deg, transparent 0%, ${color}55 24%, #FFFFFFdd 50%, ${color}55 76%, transparent 100%)`;
+  const box = Math.round(size * 3.2);
+  const crossH = `linear-gradient(90deg, transparent 0%, ${color}44 18%, #dceeffcc 43%, #FFFFFF 50%, #dceeffcc 57%, ${color}44 82%, transparent 100%)`;
+  const crossV = `linear-gradient(180deg, transparent 0%, ${color}44 18%, #dceeffcc 43%, #FFFFFF 50%, #dceeffcc 57%, ${color}44 82%, transparent 100%)`;
 
   return (
     <span
@@ -40,46 +40,45 @@ function RealStarGlyph({
       className="relative flex shrink-0 items-center justify-center"
       style={{ width: box, height: box }}
     >
-      {/* Multi-falloff spectral corona */}
+      {/* Wide atmospheric reflection halo mirroring the wallpaper's luminous bright stars */}
       <span
-        className="pointer-events-none absolute inset-0 rounded-full transition-transform duration-300 ease-out"
+        className="pointer-events-none absolute -inset-2 rounded-full transition-transform duration-300 ease-out"
         style={{
-          background: `radial-gradient(circle, #ffffff 0%, ${color}cc 7%, ${color}4d 20%, ${color}18 42%, transparent 72%)`,
-          transform: active ? 'scale(1.55)' : 'scale(1)',
+          background: `radial-gradient(circle, #ffffff 0%, #dceeffaa 7%, ${color}66 18%, ${color}24 36%, transparent 72%)`,
+          transform: active ? 'scale(1.45)' : 'scale(1)',
         }}
       />
-      {/* Pure CSS 6-point hexagonal JWST diffraction spikes */}
+      {/* Pure CSS Newtonian 4-point optical diffraction spikes + delicate 45° secondary flare */}
       <span
         className={`pointer-events-none relative flex h-full w-full items-center justify-center nebula-star-pulse transition-transform duration-300 ease-out ${
           active ? 'scale-125' : ''
         }`}
         style={{ animationDelay: delay }}
       >
-        {/* Horizontal primary spike */}
+        {/* Primary horizontal spike */}
         <span
           className="absolute w-full"
-          style={{ height: active ? 1.8 : 1.4, background: spikeGrad }}
+          style={{ height: active ? 1.8 : 1.35, background: crossH }}
         />
-        {/* +60° hexagonal spike */}
+        {/* Primary vertical spike */}
         <span
-          className="absolute w-[90%]"
-          style={{ height: 1.2, background: spikeGrad, transform: 'rotate(60deg)', opacity: 0.92 }}
+          className="absolute h-full"
+          style={{ width: active ? 1.8 : 1.35, background: crossV }}
         />
-        {/* -60° hexagonal spike */}
+        {/* Delicate diagonal micro-spikes */}
         <span
-          className="absolute w-[90%]"
-          style={{ height: 1.2, background: spikeGrad, transform: 'rotate(-60deg)', opacity: 0.92 }}
+          className="absolute w-[60%]"
+          style={{ height: 0.9, background: crossH, transform: 'rotate(45deg)', opacity: 0.58 }}
         />
-        {/* Faint vertical secondary spike */}
         <span
-          className="absolute h-[58%] w-px"
-          style={{ background: vertGrad, opacity: 0.55 }}
+          className="absolute w-[60%]"
+          style={{ height: 0.9, background: crossH, transform: 'rotate(-45deg)', opacity: 0.58 }}
         />
         {/* Blazing white-hot Airy core */}
         <span
-          className="relative h-2 w-2 rounded-full bg-white"
+          className="relative h-2.5 w-2.5 rounded-full bg-white"
           style={{
-            boxShadow: `0 0 6px 1px #FFFFFF, 0 0 14px 3px ${color}`,
+            boxShadow: `0 0 6px 2px #FFFFFF, 0 0 18px 5px ${color}`,
           }}
         />
       </span>
@@ -125,16 +124,20 @@ export function NebulaStage({
   return (
     <div className="relative z-10 min-h-[86svh] w-full">
       {/* Desktop full-bleed constellation stage aligned 1:1 with the GLSL shader coordinates */}
-      <div className="relative hidden h-[86svh] min-h-[600px] w-full md:block">
+      <div className="relative hidden h-[86svh] min-h-[620px] w-full md:block">
         {/* Heading anchored cleanly top-left inside max-w-6xl frame */}
         <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto w-full max-w-6xl px-8 pt-20">
           <h2
             id="nebula-heading"
             className="font-display text-3xl font-medium tracking-tight text-[#F0EEE9] text-balance sm:text-4xl"
+            style={{ textShadow: '0 2px 18px rgba(0,0,0,0.85)' }}
           >
             Nebula
           </h2>
-          <p className="mt-2 max-w-sm text-sm leading-relaxed text-[#B5BAC4]">
+          <p
+            className="mt-2 max-w-sm text-sm leading-relaxed text-[#E2E5EC]/85"
+            style={{ textShadow: '0 1px 12px rgba(0,0,0,0.92)' }}
+          >
             Select a star to open its dossier.
           </p>
         </div>
@@ -163,15 +166,15 @@ export function NebulaStage({
                 x2={p2.x}
                 y2={p2.y}
                 stroke={strokeColor}
-                strokeOpacity={isHighlighted ? 0.34 : 0.08}
-                strokeWidth={isHighlighted ? 0.25 : 0.16}
+                strokeOpacity={isHighlighted ? 0.36 : 0.08}
+                strokeWidth={isHighlighted ? 0.28 : 0.16}
                 vectorEffect="non-scaling-stroke"
               />
             );
           })}
         </svg>
 
-        {/* Real interactive HTML diffraction stars pinned directly to GLSL ionization pockets */}
+        {/* Interactive HTML optical stars pinned directly over the rose-crimson nebula */}
         {projects.map((project, index) => {
           const node = DESKTOP_STAR_COORDS[index % DESKTOP_STAR_COORDS.length];
           const isActive =
@@ -194,7 +197,7 @@ export function NebulaStage({
                 left: `${node.x * 100}%`,
                 top: `${node.y * 100}%`,
                 opacity:
-                  activePreviewIndex !== null && !isActive ? 0.56 : 1,
+                  activePreviewIndex !== null && !isActive ? 0.54 : 1,
               }}
             >
               <RealStarGlyph
@@ -204,8 +207,10 @@ export function NebulaStage({
                 delay={node.delay}
               />
               <span
-                className="pointer-events-none absolute left-full ml-1.5 whitespace-nowrap"
-                style={{ textShadow: '0 2px 16px rgba(0,0,0,0.95)' }}
+                className="pointer-events-none absolute left-full ml-1 whitespace-nowrap rounded-sm px-1.5 py-0.5"
+                style={{
+                  textShadow: '0 2px 16px rgba(0,0,0,0.98), 0 0 6px rgba(0,0,0,0.9)',
+                }}
               >
                 <span className="mr-1.5 text-[11px] tabular-nums text-[#F0EEE9]/80">
                   {project.index}
@@ -213,8 +218,8 @@ export function NebulaStage({
                 <span
                   className={`font-display text-sm font-medium tracking-tight transition-colors duration-200 ${
                     isActive
-                      ? 'text-[#F0EEE9]'
-                      : 'text-[#F0EEE9]/88 group-hover:text-[#F0EEE9]'
+                      ? 'text-white'
+                      : 'text-[#F0EEE9]/92 group-hover:text-white'
                   }`}
                 >
                   {project.title}
@@ -229,43 +234,43 @@ export function NebulaStage({
           aria-live="polite"
           className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto w-full max-w-6xl px-8 pb-12"
         >
-          <div className="min-h-[3.25rem] max-w-xl border-t border-[#F0EEE9]/14 pt-3.5">
+          <div className="min-h-[3.25rem] max-w-xl border-t border-[#F0EEE9]/18 pt-3.5">
             {activeProject ? (
               <>
                 <p
-                  className="text-xs text-[#B5BAC4]"
-                  style={{ textShadow: '0 1px 10px rgba(0,0,0,0.95)' }}
+                  className="text-xs text-[#E2E5EC]/85"
+                  style={{ textShadow: '0 1px 12px rgba(0,0,0,0.98)' }}
                 >
                   {activeProject.category}
                 </p>
                 <p
                   className="mt-1 text-sm text-[#F0EEE9]"
-                  style={{ textShadow: '0 1px 12px rgba(0,0,0,0.95)' }}
+                  style={{ textShadow: '0 1px 14px rgba(0,0,0,0.98)' }}
                 >
                   {activeProject.pitch}
                 </p>
               </>
             ) : (
               <p
-                className="text-xs text-[#9CA3AF]"
-                style={{ textShadow: '0 1px 10px rgba(0,0,0,0.95)' }}
+                className="text-xs text-[#E2E5EC]/75"
+                style={{ textShadow: '0 1px 12px rgba(0,0,0,0.98)' }}
               >
-                Five systems embedded inside the emission cloud.
+                Five bright stars embedded in the emission cloud.
               </p>
             )}
           </div>
         </div>
       </div>
 
-      {/* Mobile portrait constellation list (generous tap targets, crisp scrim, zero truncation) */}
-      <div className="relative mx-auto flex w-full max-w-6xl flex-col bg-gradient-to-b from-black/72 via-black/48 to-black/78 px-5 py-20 sm:px-8 md:hidden">
+      {/* Mobile portrait constellation list (generous tap targets, crisp dark scrim, zero truncation) */}
+      <div className="relative mx-auto flex w-full max-w-6xl flex-col bg-gradient-to-b from-black/78 via-black/52 to-black/82 px-5 py-20 sm:px-8 md:hidden">
         <h2
           id="nebula-heading-mobile"
           className="font-display text-3xl font-medium tracking-tight text-[#F0EEE9] text-balance"
         >
           Nebula
         </h2>
-        <p className="mt-2 text-sm leading-relaxed text-[#B5BAC4]">
+        <p className="mt-2 text-sm leading-relaxed text-[#E2E5EC]/85">
           Select a star to open its dossier.
         </p>
 
@@ -281,7 +286,7 @@ export function NebulaStage({
                   onClick={(event) =>
                     onInspectProject(project, event.currentTarget)
                   }
-                  className="flex w-full touch-manipulation items-center gap-2.5 border-b border-[#F0EEE9]/12 py-3 text-left transition-colors duration-200 hover:bg-[#F0EEE9]/[0.04]"
+                  className="flex w-full touch-manipulation items-center gap-2.5 border-b border-[#F0EEE9]/14 py-3 text-left transition-colors duration-200 hover:bg-[#F0EEE9]/[0.04]"
                   style={{ paddingLeft: `${layout.xOffset * 0.08}rem` }}
                 >
                   <RealStarGlyph
@@ -291,17 +296,17 @@ export function NebulaStage({
                   />
                   <span
                     className="min-w-0 flex-1"
-                    style={{ textShadow: '0 1px 10px rgba(0,0,0,0.95)' }}
+                    style={{ textShadow: '0 1px 12px rgba(0,0,0,0.98)' }}
                   >
                     <span className="flex items-baseline gap-2">
-                      <span className="text-[11px] tabular-nums text-[#B5BAC4]">
+                      <span className="text-[11px] tabular-nums text-[#E2E5EC]/80">
                         {project.index}
                       </span>
                       <span className="font-display text-base font-medium text-[#F0EEE9]">
                         {project.title}
                       </span>
                     </span>
-                    <span className="mt-0.5 block text-xs leading-snug text-[#B5BAC4]">
+                    <span className="mt-0.5 block text-xs leading-snug text-[#E2E5EC]/80">
                       {project.category}
                     </span>
                   </span>

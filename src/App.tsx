@@ -57,6 +57,11 @@ export default function App() {
     [],
   );
 
+  const handleNavigateProject = useCallback((project: Project) => {
+    setSelectedProject(project);
+    syncProjectUrl(project.id);
+  }, []);
+
   const handleCloseReport = useCallback(() => {
     setSelectedProject(null);
     setHoveredStarIndex(null);
@@ -300,7 +305,12 @@ export default function App() {
         </footer>
       </div>
 
-      <ScanReport project={selectedProject} onClose={handleCloseReport} />
+      <ScanReport
+        project={selectedProject}
+        projects={PROJECTS}
+        onNavigate={handleNavigateProject}
+        onClose={handleCloseReport}
+      />
     </div>
   );
 }
