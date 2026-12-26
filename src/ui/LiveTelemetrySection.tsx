@@ -12,33 +12,33 @@ const TelemetrySpaceScene = lazy(() => import('../scene/TelemetrySpaceScene'));
  * warm starlight ivory, engraved pewter, calibrated brass/ochre, celestial ice-slate,
  * and quiet oxidized sage.
  */
-const IVORY = '#EAF4F8';
-const BRASS = '#F2A65A';
-const ICE = '#6FE3F0';
-const SAGE = '#5CE0A8';
+const IVORY = '#E8EBF0';
+const BRASS = '#C99A6B';
+const ICE = '#A8BDD0';
+const SAGE = '#6BB08F';
 
 const LANGUAGE_COLOR_MAP: Record<string, string> = {
-  TypeScript: '#6FE3F0',         // Holo optic cyan
-  Python: '#F2A65A',             // Tactical amber
-  Dart: '#58A6FF',               // Orbital blue
-  'Jupyter Notebook': '#FF8A5B', // Reactor coral
-  HTML: '#F5D576',               // Telemetry gold
-  JavaScript: '#A99BFF',         // Plasma violet
-  CSS: '#68B8D8',                // Sensor teal
-  Java: '#E69B5C',               // Copper
-  Go: '#5CE0A8',                 // Nominal green
-  Rust: '#E07A5F',               // Deep orange
-  Other: '#6C8496',              // Muted steel
+  TypeScript: '#9DB8D2',         // Titanium sky-silver
+  Python: '#C99A6B',             // Warm spacecraft amber
+  Dart: '#7D9AB5',               // Deep steel blue
+  'Jupyter Notebook': '#B67F66', // Muted copper
+  HTML: '#C6B894',               // Pale brass
+  JavaScript: '#9B92B8',         // Slate violet
+  CSS: '#899CAD',                // Cool aluminum
+  Java: '#AD8665',               // Bronze
+  Go: '#6BB08F',                 // Muted sage
+  Rust: '#A86F59',               // Oxide
+  Other: '#6E7785',              // Graphite
 };
 
 const FALLBACK_COLORS = [
-  '#6FE3F0',
-  '#F2A65A',
-  '#58A6FF',
-  '#FF8A5B',
-  '#F5D576',
-  '#A99BFF',
-  '#6C8496',
+  '#9DB8D2',
+  '#C99A6B',
+  '#7D9AB5',
+  '#B67F66',
+  '#C6B894',
+  '#9B92B8',
+  '#6E7785',
 ];
 
 function getLanguageColor(name: string, index: number): string {
@@ -314,9 +314,9 @@ function SignalStripChart({
     <div className="telemetry-plate mb-8">
       <div className="telemetry-plate-inner overflow-hidden p-5 sm:p-7">
       <div aria-hidden="true" className="telemetry-holo-scan" />
-      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-4 border-b border-[#6FE3F0]/18 pb-3">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-4 border-b border-[#E8EBF0]/14 pb-3">
         <div className="flex items-baseline gap-3">
-          <span className="font-mono text-[10px] tracking-[0.2em] text-[#6FE3F0]/80">
+          <span className="font-mono text-[10px] tracking-[0.2em] text-[#A8BDD0]/80">
             CH-01 //
           </span>
           <span className="font-display text-2xl font-medium text-[#EAF4F8] tabular-nums sm:text-3xl">
@@ -729,14 +729,14 @@ export function LiveTelemetrySection() {
               }`}
             >
               <div className="telemetry-tty-inner">
-              <div className="flex items-center justify-between border-b border-[#6FE3F0]/18 bg-black/40 px-4 py-2.5">
+              <div className="flex items-center justify-between border-b border-[#E8EBF0]/14 bg-black/40 px-4 py-2.5">
                 <div className="flex items-center gap-2 font-mono text-[11px] text-[#8CA4B4]">
                   <span
                     className="inline-block h-1.5 w-1.5 rounded-full"
                     style={{ backgroundColor: SAGE, boxShadow: `0 0 8px ${SAGE}` }}
                     aria-hidden="true"
                   />
-                  <span className="text-[10px] tracking-[0.16em] text-[#6FE3F0]/80">
+                  <span className="text-[10px] tracking-[0.16em] text-[#A8BDD0]/80">
                     LOG-02 //
                   </span>
                   <span className="truncate">lbyarinth@workshop: ~/telemetry</span>
@@ -827,9 +827,9 @@ export function LiveTelemetrySection() {
               }`}
             >
               <div className="telemetry-plate-inner flex flex-col">
-              <div className="flex items-baseline justify-between border-b border-[#6FE3F0]/18 px-5 py-3.5">
+              <div className="flex items-baseline justify-between border-b border-[#E8EBF0]/14 px-5 py-3.5">
                 <div className="flex items-baseline gap-2.5">
-                  <span className="font-mono text-[10px] tracking-[0.18em] text-[#6FE3F0]/80">
+                  <span className="font-mono text-[10px] tracking-[0.18em] text-[#A8BDD0]/80">
                     SYS-03
                   </span>
                   <h3 className="font-display text-sm font-medium text-[#EAF4F8]">
@@ -961,10 +961,10 @@ export function LiveTelemetrySection() {
         {hasLanguages && (
           <div className="telemetry-plate mt-6">
             <div className="telemetry-plate-inner p-5 sm:p-8">
-            <div className="mb-8 flex flex-wrap items-baseline justify-between gap-3 border-b border-[#6FE3F0]/18 pb-4">
+            <div className="mb-8 flex flex-wrap items-baseline justify-between gap-3 border-b border-[#E8EBF0]/14 pb-4">
               <div>
                 <div className="flex items-baseline gap-2.5">
-                  <span className="font-mono text-[10px] tracking-[0.18em] text-[#6FE3F0]/80">
+                  <span className="font-mono text-[10px] tracking-[0.18em] text-[#A8BDD0]/80">
                     SPEC-04
                   </span>
                   <h3 className="font-display text-base font-medium text-[#EAF4F8]">
@@ -975,7 +975,7 @@ export function LiveTelemetrySection() {
                   Spectral scan across {repoCount} public repositories
                 </p>
               </div>
-              <span className="font-mono text-xs text-[#6FE3F0]/85 tabular-nums">
+              <span className="font-mono text-xs text-[#A8BDD0]/85 tabular-nums">
                 {formatBytes(totalBytes)} indexed
               </span>
             </div>
