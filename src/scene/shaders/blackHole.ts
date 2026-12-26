@@ -250,6 +250,10 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
     int crossings = 0;
     float sheathGlow = 0.0;
 
+    // Extra brightness/bloom specifically for near-edge-on inclination (<= ~4°, pitch <= 0.070 rad)
+    // so the equatorial plasma belt glows smoothly across the middle without any visible break.
+    float lowIncBoost = 1.0 - smoothstep(0.062, 0.115, pitch);
+
     // Pure smooth 130-step RK2 geodesic integration (constant RS -> ZERO seam tear!)
     for (int i = 0; i < 130; i++) {
       float r = length(pos);
@@ -292,9 +296,9 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
       if (rMidXZ > DISK_INNER * 0.92 && rMidXZ < DISK_OUTER * 1.02) {
         float rn = clamp((rMidXZ - DISK_INNER * 0.92) / (DISK_OUTER - DISK_INNER * 0.92), 0.0, 1.0);
         float radialW = smoothstep(0.0, 0.12, rn) * pow(max(1.0 - rn, 0.0), 1.75);
-        float halfH = mix(0.24, 0.52, rn);
+        float halfH = mix(0.24, 0.52, rn) * (1.0 + lowIncBoost * 0.65);
         float dy = posMid.y / halfH;
-        sheathGlow += exp(-dy * dy) * radialW * hScale * 0.19;
+        sheathGlow += exp(-dy * dy) * radialW * hScale * (0.19 + lowIncBoost * 0.28);
       }
 
       // Exact analytic equatorial plane crossing (zero double-counting on y == 0.0)
@@ -306,6 +310,10 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
         float lowerScale = mix(1.0, 1.0 - smoothstep(0.10, 0.28, pitch), isLowerRay);
         vec4 disk = sampleDiskPlane(hit, dir, crossings, time, lowerScale);
         if (disk.a > 0.001) {
+          if (crossings == 0) {
+            disk.rgb *= 1.0 + lowIncBoost * 1.15;
+            disk.a = min(disk.a + lowIncBoost * 0.18, 0.99);
+          }
           accum += disk.rgb * transmittance;
           transmittance *= (1.0 - disk.a);
           crossings++;
@@ -315,7 +323,8 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
     }
 
     // Add silky golden-ivory volumetric plasma mist wrapping the front disk & arches
-    accum += mix(vec3(0.95, 0.72, 0.44), vec3(1.12, 1.02, 0.88), clamp(sheathGlow * 0.45, 0.0, 1.0)) * min(sheathGlow, 1.45) * 0.58;
+    vec3 mistColor = mix(vec3(0.95, 0.72, 0.44), vec3(1.18, 1.08, 0.94), clamp(sheathGlow * 0.45 + lowIncBoost * 0.45, 0.0, 1.0));
+    accum += mistColor * min(sheathGlow, 1.45 + lowIncBoost * 1.15) * (0.58 + lowIncBoost * 0.42);
 
     float deflection = length(dir - initialDir);
 
