@@ -6,39 +6,39 @@ import type {
 } from '../data/telemetry';
 
 /**
- * Balanced palette — refined bright accents paired with muted tones
- * to harmonize with the rest of the portfolio (obsidian, aurora teal, solar ochre, sage).
+ * Lively aurora-inspired telemetry palette — crisp luminous hues
+ * grounded by deep obsidian-slate surfaces so it feels energetic yet mature.
  */
-const SAGE = '#6FB892';
-const TEAL = '#6AB8C2';
-const OCHRE = '#CFA06E';
+const SAGE = '#34D399';
+const TEAL = '#38BDF8';
+const OCHRE = '#F59E0B';
 
 const LANGUAGE_COLOR_MAP: Record<string, string> = {
-  TypeScript: '#68B4CE',      // Calm cyan-teal
-  JavaScript: '#CDBA74',      // Warm muted gold
-  Python: '#CFA06E',          // Solar ochre
-  'Jupyter Notebook': '#C47B5E', // Muted terracotta
-  CSS: '#9B89C0',             // Dusty violet
-  HTML: '#C47C82',            // Muted rose
-  Java: '#B8926A',            // Warm bronze
-  Dart: '#6FA3B8',            // Slate aqua
-  Go: '#6EB5A8',              // Seafoam sage
-  Rust: '#BF7A5A',            // Aged copper
-  Shell: '#74AF8A',           // Muted green
-  Dockerfile: '#6C98B8',      // Steel blue
-  C: '#8B95A5',               // Titanium
-  'C++': '#A882A4',           // Dusty plum
-  Other: '#68707D',           // Neutral graphite
+  TypeScript: '#38BDF8',         // Luminous sky blue
+  JavaScript: '#2DD4BF',         // Bright turquoise
+  Python: '#F59E0B',             // Rich solar amber
+  'Jupyter Notebook': '#F97316', // Vivid tangerine
+  CSS: '#A78BFA',                // Electric lavender
+  HTML: '#FB7185',               // Warm coral rose
+  Java: '#FBBF24',               // Golden amber
+  Dart: '#22D3EE',               // Crisp cyan
+  Go: '#34D399',                 // Vibrant emerald
+  Rust: '#FB923C',               // Bright copper
+  Shell: '#4ADE80',              // Mint green
+  Dockerfile: '#60A5FA',         // Clear blue
+  C: '#94A3B8',                  // Cool silver slate
+  'C++': '#E879F9',              // Orchid magenta
+  Other: '#64748B',              // Grounded slate
 };
 
 const FALLBACK_COLORS = [
-  '#68B4CE',
-  '#CFA06E',
-  '#C47B5E',
-  '#CDBA74',
-  '#9B89C0',
-  '#74AF8A',
-  '#68707D',
+  '#38BDF8',
+  '#F59E0B',
+  '#F97316',
+  '#34D399',
+  '#A78BFA',
+  '#FB7185',
+  '#64748B',
 ];
 
 function getLanguageColor(name: string, index: number): string {
@@ -193,7 +193,7 @@ function HeartbeatMonitor({
     : null;
 
   return (
-    <div className="flex items-center gap-4 border border-[#F0EEE9]/10 bg-[#080A0D] px-4 py-2.5">
+    <div className="flex items-center gap-4 border border-[#34D399]/20 bg-[#0A1014] px-4 py-2.5 shadow-[0_0_24px_rgba(52,211,153,0.06)]">
       <div className="flex items-center gap-2.5">
         <span className="relative flex h-2 w-2 shrink-0">
           <span
@@ -227,7 +227,7 @@ function HeartbeatMonitor({
         <path
           d={ecgPath}
           fill="none"
-          stroke="rgba(111, 184, 146, 0.2)"
+          stroke="rgba(52, 211, 153, 0.22)"
           strokeWidth="1.25"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -470,9 +470,19 @@ function LanguageRadialChart({
 
   return (
     <div className="relative mx-auto flex h-[240px] w-[240px] items-center justify-center">
+      {/* Soft atmospheric halo behind the ring */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-6 rounded-full opacity-35 blur-2xl transition-colors duration-300"
+        style={{
+          background: active
+            ? `radial-gradient(circle, ${active.color} 0%, transparent 72%)`
+            : 'radial-gradient(circle, #38BDF8 0%, #34D399 42%, transparent 74%)',
+        }}
+      />
       <svg
         viewBox={`0 0 ${size} ${size}`}
-        className="h-full w-full -rotate-90 overflow-visible"
+        className="relative z-10 h-full w-full -rotate-90 overflow-visible"
         role="img"
         aria-label={`Overall language ring chart across ${repoCount} public repositories`}
       >
@@ -542,7 +552,7 @@ function LanguageRadialChart({
       </svg>
 
       {/* Center Readout */}
-      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
+      <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center px-8 text-center">
         {active ? (
           <>
             <span
@@ -620,10 +630,19 @@ export function LiveTelemetrySection() {
   return (
     <section
       id="telemetry"
-      className="border-t border-[#F0EEE9]/12 bg-black py-24 sm:py-32"
+      className="relative overflow-hidden border-t border-[#F0EEE9]/12 bg-black py-24 sm:py-32"
       aria-labelledby="telemetry-heading"
     >
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+      {/* Subtle aurora backdrop glow for liveliness */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[420px] opacity-20"
+        style={{
+          background:
+            'radial-gradient(ellipse 55% 60% at 18% 0%, rgba(56,189,248,0.28), transparent 70%), radial-gradient(ellipse 45% 55% at 85% 10%, rgba(52,211,153,0.22), transparent 72%)',
+        }}
+      />
+      <div className="relative mx-auto max-w-6xl px-5 sm:px-8">
         {/* Header with subtle heartbeat monitor */}
         <div className="mb-12 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -784,7 +803,7 @@ export function LiveTelemetrySection() {
           {/* Right: Active Systems — Realistic Repository Manifest */}
           {hasSystems && (
             <div
-              className={`flex flex-col border border-[#F0EEE9]/10 bg-[#080A0D] ${
+              className={`flex flex-col border border-[#F0EEE9]/12 bg-[#090D14] ${
                 hasTransmissions ? 'lg:col-span-5' : 'lg:col-span-12'
               }`}
             >
@@ -808,7 +827,7 @@ export function LiveTelemetrySection() {
                   return (
                     <li
                       key={repo.name}
-                      className="group flex flex-1 flex-col justify-between px-5 py-4 transition-colors hover:bg-[#0E1218]"
+                      className="group flex flex-1 flex-col justify-between px-5 py-4 transition-colors hover:bg-[#101622]"
                     >
                       <div>
                         <div className="flex items-center justify-between gap-3">
@@ -914,7 +933,7 @@ export function LiveTelemetrySection() {
 
         {/* Bottom Row: Overall Language Composition (Radial Ring + Ranked Precision Table) */}
         {hasLanguages && (
-          <div className="mt-6 border border-[#F0EEE9]/10 bg-[#080A0D] p-5 sm:p-8">
+          <div className="mt-6 border border-[#F0EEE9]/12 bg-[#090D14] p-5 sm:p-8">
             <div className="mb-8 flex flex-wrap items-baseline justify-between gap-3 border-b border-[#F0EEE9]/8 pb-4">
               <div>
                 <h3 className="font-display text-base font-medium text-[#E6E4DF]">
@@ -967,7 +986,7 @@ export function LiveTelemetrySection() {
                         onMouseLeave={() => setHoveredLang(null)}
                         style={{ opacity: isDimmed ? 0.42 : 1 }}
                         className={`grid grid-cols-12 items-center gap-3 px-2 py-3 text-sm transition-all duration-200 ${
-                          isHovered ? 'bg-[#0F1319]' : ''
+                          isHovered ? 'bg-[#111827]' : ''
                         }`}
                       >
                         <span className="col-span-5 flex min-w-0 items-center gap-2.5 sm:col-span-4">
