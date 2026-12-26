@@ -1,9 +1,10 @@
 export type OrbitLayerId =
-  | 'interface'
+  | 'languages'
+  | 'frontend'
   | 'backend'
   | 'data'
   | 'intelligence'
-  | 'deployment';
+  | 'infra';
 
 export interface StackSkill {
   id: string;
@@ -13,7 +14,6 @@ export interface StackSkill {
   projectIds: string[];
   /** Organic scatter offset percentages for desktop constellation layout */
   scatter: { x: number; y: number; rotate: number };
-  /** Per docs/SKILLS.md: Render is held back until deployment is confirmed */
   confirmed?: boolean;
 }
 
@@ -51,39 +51,61 @@ export interface OrbitLayer {
   skills: StackSkill[];
 }
 
-/**
- * Source of truth: docs/SKILLS.md.
- * Ordered in the natural engineering lifecycle of a full-stack AI application:
- *   01 Interface    -> what the user interacts with (client surface)
- *   02 Backend      -> APIs, business logic, and authentication
- *   03 Data         -> relational, vector, and graph persistence
- *   04 Intelligence -> retrieval, multi-agent orchestration, and local models
- *   05 Deployment   -> packaging and running the system in production
- *
- * Strict honesty rules:
- * - No extra skills beyond docs/SKILLS.md.
- * - No percentage bars or self-rated skill levels.
- * - Render is marked confirmed: false until deployment is confirmed.
- */
 export const ORBIT_LAYERS: OrbitLayer[] = [
   {
-    id: 'interface',
+    id: 'languages',
     order: '01',
     romanNumeral: 'I',
-    name: 'Interface',
-    stageLabel: 'Client Layer',
+    name: 'Languages',
+    stageLabel: '01 / Languages',
     summary:
-      'Where every request begins: calm, inspectable interfaces for multi-agent workflows, candidate ranking, and document review.',
-    accentHex: '#4FB3B0',
-    bodyDescription: 'Ice-slate oceanic terrestrial planet',
+      'Core languages powering typed web systems, AI orchestration, high-speed backends, and smart contracts.',
+    accentHex: '#38BDF8',
+    bodyDescription: 'Bright blue silicate world in the innermost orbit',
     orbit: {
-      semiMajor: 1.95,
-      eccentricity: 0.055,
-      inclinationDeg: 5.5,
-      ascendingNodeDeg: 22,
-      speed: 0.34,
-      initialAngle: 0.85,
-      planetRadius: 0.17,
+      semiMajor: 1.75,
+      eccentricity: 0.05,
+      inclinationDeg: 5.2,
+      ascendingNodeDeg: 18,
+      speed: 0.36,
+      initialAngle: 0.65,
+      planetRadius: 0.16,
+      moonCount: 1,
+    },
+    palette: {
+      base: '#123044',
+      mid: '#226C9C',
+      high: '#7DD3FC',
+      atmosphere: '#38BDF8',
+      style: 'silicate',
+    },
+    skills: [
+      { id: 'typescript', name: 'TypeScript', kind: 'Language', detail: 'Primary language across React, Next.js, and full-stack web apps.', projectIds: ['chronicle', 'codeatlas'], scatter: { x: -24, y: -12, rotate: -1.3 } },
+      { id: 'javascript', name: 'JavaScript', kind: 'Language', detail: 'Modern ES modules, browser tooling, and automation scripts.', projectIds: ['webmorph'], scatter: { x: 2, y: -18, rotate: 0.8 } },
+      { id: 'python', name: 'Python', kind: 'Language', detail: 'Core language for AI agents, Graph RAG, FastAPI, and local LLMs.', projectIds: ['agentdesk', 'chainsight', 'talentmatch', 'sonoscribe', 'helix'], scatter: { x: 24, y: -8, rotate: 1.4 } },
+      { id: 'java', name: 'Java', kind: 'Language', detail: 'Object-oriented systems and event management platforms.', projectIds: [], scatter: { x: -18, y: 14, rotate: -1.1 } },
+      { id: 'cpp', name: 'C++', kind: 'Language', detail: 'Performance-critical algorithms and systems fundamentals.', projectIds: [], scatter: { x: 6, y: 16, rotate: 0.9 } },
+      { id: 'solidity', name: 'Solidity', kind: 'Smart Contracts', detail: 'Decentralized contract logic for Web3 dApps on Ethereum.', projectIds: [], scatter: { x: 26, y: 12, rotate: 1.2 } },
+    ],
+  },
+  {
+    id: 'frontend',
+    order: '02',
+    romanNumeral: 'II',
+    name: 'Frontend & UI',
+    stageLabel: '02 / Frontend & UI',
+    summary:
+      'Responsive interfaces, crisp motion choreography, and automated end-to-end verification.',
+    accentHex: '#4FB3B0',
+    bodyDescription: 'Oceanic teal world with luminous equatorial bands',
+    orbit: {
+      semiMajor: 2.5,
+      eccentricity: 0.045,
+      inclinationDeg: -3.2,
+      ascendingNodeDeg: 95,
+      speed: 0.28,
+      initialAngle: 2.1,
+      planetRadius: 0.19,
       moonCount: 1,
     },
     palette: {
@@ -94,43 +116,31 @@ export const ORBIT_LAYERS: OrbitLayer[] = [
       style: 'silicate',
     },
     skills: [
-      {
-        id: 'react',
-        name: 'React',
-        kind: 'UI Library',
-        detail:
-          'Used to build interactive inspection dashboards for tracing agent routing decisions, retrieved sources, and escalation queues.',
-        projectIds: ['agentdesk'],
-        scatter: { x: -16, y: 12, rotate: -1.4 },
-      },
-      {
-        id: 'nextjs',
-        name: 'Next.js',
-        kind: 'Framework',
-        detail:
-          'Powers the structured web application for posting roles, uploading resumes, and presenting ranked candidate breakdowns.',
-        projectIds: ['talentmatch'],
-        scatter: { x: 16, y: -10, rotate: 1.2 },
-      },
+      { id: 'react-19', name: 'React 19', kind: 'UI Library', detail: 'Interactive dashboards, 3D R3F canvases, and state-driven UIs.', projectIds: ['agentdesk', 'chronicle'], scatter: { x: -24, y: -10, rotate: -1.2 } },
+      { id: 'nextjs-16', name: 'Next.js 16', kind: 'Framework', detail: 'Full-stack React routing, server actions, and production deploys.', projectIds: ['talentmatch'], scatter: { x: 4, y: -16, rotate: 1.0 } },
+      { id: 'tailwind', name: 'Tailwind CSS', kind: 'Styling', detail: 'Utility-first design systems and responsive dark interfaces.', projectIds: ['chronicle'], scatter: { x: 26, y: -6, rotate: 1.3 } },
+      { id: 'vite', name: 'Vite', kind: 'Build Tool', detail: 'Fast HMR and optimized bundling for React and WebGL apps.', projectIds: [], scatter: { x: -20, y: 14, rotate: -1.0 } },
+      { id: 'framer-motion', name: 'Framer Motion', kind: 'Motion', detail: 'Fluid micro-interactions, layout transitions, and gesture physics.', projectIds: [], scatter: { x: 4, y: 16, rotate: 0.8 } },
+      { id: 'playwright', name: 'Playwright', kind: 'Testing', detail: 'Automated end-to-end browser verification across viewports.', projectIds: [], scatter: { x: 24, y: 14, rotate: 1.1 } },
     ],
   },
   {
     id: 'backend',
-    order: '02',
-    romanNumeral: 'II',
-    name: 'Backend',
-    stageLabel: 'Application Layer',
+    order: '03',
+    romanNumeral: 'III',
+    name: 'Backend & Real-Time',
+    stageLabel: '03 / Backend & Real-Time',
     summary:
-      'Typed service APIs, authentication boundaries, and orchestration glue connecting user interfaces to databases and AI pipelines.',
+      'High-throughput APIs, real-time sockets, monorepo tooling, and typed service boundaries.',
     accentHex: '#D4A574',
-    bodyDescription: 'Warm amber atmospheric world with swirling cloud bands',
+    bodyDescription: 'Warm ochre atmospheric world with sweeping cloud bands',
     orbit: {
-      semiMajor: 2.75,
+      semiMajor: 3.3,
       eccentricity: 0.045,
-      inclinationDeg: -3.4,
-      ascendingNodeDeg: 118,
-      speed: 0.24,
-      initialAngle: 2.65,
+      inclinationDeg: 3.8,
+      ascendingNodeDeg: 172,
+      speed: 0.21,
+      initialAngle: 3.9,
       planetRadius: 0.22,
       moonCount: 1,
     },
@@ -142,61 +152,32 @@ export const ORBIT_LAYERS: OrbitLayer[] = [
       style: 'cloud',
     },
     skills: [
-      {
-        id: 'python',
-        name: 'Python',
-        kind: 'Language',
-        detail:
-          'Primary backend and AI engineering language across multi-agent workflows, graph traversal services, matching engines, and local transcription.',
-        projectIds: ['agentdesk', 'chainsight', 'talentmatch', 'sonoscribe'],
-        scatter: { x: -22, y: 8, rotate: -1.6 },
-      },
-      {
-        id: 'fastapi',
-        name: 'FastAPI',
-        kind: 'Framework',
-        detail:
-          'Serves low-latency async API endpoints with typed request/response schemas for support orchestration and candidate matching.',
-        projectIds: ['agentdesk', 'talentmatch'],
-        scatter: { x: 8, y: -14, rotate: 1.1 },
-      },
-      {
-        id: 'rest-apis',
-        name: 'REST APIs',
-        kind: 'Architecture',
-        detail:
-          'Clean resource-oriented contracts linking client dashboards to backend workflows, search indices, and auth-protected actions.',
-        projectIds: ['agentdesk', 'talentmatch'],
-        scatter: { x: -6, y: 18, rotate: -0.9 },
-      },
-      {
-        id: 'jwt',
-        name: 'JWT',
-        kind: 'Authentication',
-        detail:
-          'Stateless token-based authorization protecting 9 FastAPI endpoints across candidate ranking, job creation, and uploads.',
-        projectIds: ['talentmatch'],
-        scatter: { x: 24, y: 6, rotate: 1.5 },
-      },
+      { id: 'nodejs', name: 'Node.js', kind: 'Runtime', detail: 'Server runtime for APIs, build scripts, and telemetry pipelines.', projectIds: ['webmorph'], scatter: { x: -24, y: -12, rotate: -1.3 } },
+      { id: 'express', name: 'Express', kind: 'Framework', detail: 'Minimal REST middleware and service routing.', projectIds: ['mechupp'], scatter: { x: -2, y: -16, rotate: 0.7 } },
+      { id: 'django', name: 'Django', kind: 'Framework', detail: 'Batteries-included Python web backend and admin tooling.', projectIds: [], scatter: { x: 22, y: -10, rotate: 1.2 } },
+      { id: 'fastapi', name: 'FastAPI', kind: 'Framework', detail: 'Low-latency typed Python APIs backing AI agents and matching.', projectIds: ['agentdesk', 'talentmatch'], scatter: { x: -22, y: 12, rotate: -1.0 } },
+      { id: 'socketio', name: 'Socket.IO', kind: 'Real-Time', detail: 'Bidirectional event streams for live collaborative apps.', projectIds: [], scatter: { x: 0, y: 16, rotate: 0.9 } },
+      { id: 'turborepo', name: 'Turborepo', kind: 'Monorepo', detail: 'Cached builds and workspace orchestration across packages.', projectIds: [], scatter: { x: 20, y: 12, rotate: 1.1 } },
+      { id: 'pnpm', name: 'pnpm', kind: 'Package Manager', detail: 'Fast, disk-efficient dependency management.', projectIds: [], scatter: { x: 28, y: 2, rotate: -0.6 } },
     ],
   },
   {
     id: 'data',
-    order: '03',
-    romanNumeral: 'III',
-    name: 'Data',
-    stageLabel: 'Persistence Layer',
+    order: '04',
+    romanNumeral: 'IV',
+    name: 'Data & Storage',
+    stageLabel: '04 / Data & Storage',
     summary:
-      'Relational schemas, in-database vector indices, and multi-tier knowledge graphs built for explainable retrieval.',
+      'Relational databases, in-memory caches, modern ORMs, and multi-tier knowledge graphs.',
     accentHex: '#9E8EC9',
-    bodyDescription: 'Deep violet crystalline world with subtle polar haze',
+    bodyDescription: 'Deep violet crystalline world with polar haze',
     orbit: {
-      semiMajor: 3.65,
+      semiMajor: 4.15,
       eccentricity: 0.05,
-      inclinationDeg: 4.2,
-      ascendingNodeDeg: 215,
-      speed: 0.17,
-      initialAngle: 4.55,
+      inclinationDeg: -4.1,
+      ascendingNodeDeg: 238,
+      speed: 0.16,
+      initialAngle: 5.2,
       planetRadius: 0.25,
       moonCount: 2,
     },
@@ -208,62 +189,36 @@ export const ORBIT_LAYERS: OrbitLayer[] = [
       style: 'crystalline',
     },
     skills: [
-      {
-        id: 'postgresql',
-        name: 'PostgreSQL',
-        kind: 'Database',
-        detail:
-          'Indexed relational storage backing structured support tickets, knowledge base metadata, job postings, and candidate records.',
-        projectIds: ['agentdesk', 'talentmatch'],
-        scatter: { x: -20, y: -12, rotate: -1.3 },
-      },
-      {
-        id: 'pgvector',
-        name: 'pgvector',
-        kind: 'Vector Extension',
-        detail:
-          'Co-locates dense document embeddings inside PostgreSQL for grounded similarity search across 100+ indexed support documents.',
-        projectIds: ['agentdesk'],
-        scatter: { x: 14, y: 14, rotate: 1.4 },
-      },
-      {
-        id: 'neo4j',
-        name: 'Neo4j',
-        kind: 'Graph Database',
-        detail:
-          'Models suppliers, components, and multi-tier dependencies to surface indirect ripple risks in supply chains.',
-        projectIds: ['chainsight'],
-        scatter: { x: -4, y: 16, rotate: -0.8 },
-      },
-      {
-        id: 'cypher',
-        name: 'Cypher',
-        kind: 'Query Language',
-        detail:
-          'Expresses multi-hop graph traversals across supplier tiers before merging structural context with vector retrieval.',
-        projectIds: ['chainsight'],
-        scatter: { x: 22, y: -8, rotate: 1.1 },
-      },
+      { id: 'postgresql', name: 'PostgreSQL', kind: 'SQL Database', detail: 'Indexed relational storage with pgvector for RAG embeddings.', projectIds: ['agentdesk', 'talentmatch'], scatter: { x: -26, y: -14, rotate: -1.3 } },
+      { id: 'mongodb', name: 'MongoDB', kind: 'NoSQL', detail: 'Document storage for flexible full-stack schemas.', projectIds: [], scatter: { x: -6, y: -18, rotate: 0.8 } },
+      { id: 'redis', name: 'Redis', kind: 'Cache / Store', detail: 'In-memory caching, queues, and session state.', projectIds: [], scatter: { x: 14, y: -14, rotate: 1.1 } },
+      { id: 'prisma', name: 'Prisma', kind: 'ORM', detail: 'Type-safe schema migrations and query generation.', projectIds: [], scatter: { x: 28, y: -4, rotate: 1.2 } },
+      { id: 'drizzle', name: 'Drizzle ORM', kind: 'ORM', detail: 'Lightweight SQL-first TypeScript ORM.', projectIds: [], scatter: { x: -26, y: 6, rotate: -0.9 } },
+      { id: 'supabase', name: 'Supabase', kind: 'BaaS', detail: 'Managed Postgres, auth, and storage.', projectIds: [], scatter: { x: -8, y: 12, rotate: 0.7 } },
+      { id: 'firebase', name: 'Firebase', kind: 'BaaS', detail: 'Realtime database and hosted auth workflows.', projectIds: [], scatter: { x: 10, y: 16, rotate: -0.8 } },
+      { id: 'mysql', name: 'MySQL', kind: 'SQL Database', detail: 'Structured relational persistence for web services.', projectIds: ['mechupp'], scatter: { x: 26, y: 12, rotate: 1.0 } },
+      { id: 'neo4j', name: 'Neo4j', kind: 'Graph Database', detail: 'Multi-tier supply chain and dependency knowledge graphs.', projectIds: ['chainsight'], scatter: { x: -16, y: 20, rotate: -1.1 } },
+      { id: 'cypher', name: 'Cypher', kind: 'Query Language', detail: 'Multi-hop graph traversals paired with vector retrieval.', projectIds: ['chainsight'], scatter: { x: 4, y: 2, rotate: 0.6 } },
     ],
   },
   {
     id: 'intelligence',
-    order: '04',
-    romanNumeral: 'IV',
-    name: 'Intelligence',
-    stageLabel: 'AI & Retrieval Layer',
+    order: '05',
+    romanNumeral: 'V',
+    name: 'AI, Agents & Web3',
+    stageLabel: '05 / AI, Agents & Web3',
     summary:
-      'Grounded reasoning, multi-agent routing, semantic retrieval, and fully local speech-to-summary pipelines.',
+      'Multi-agent orchestration, hybrid Graph RAG retrieval, local LLMs, and Ethereum decentralized apps.',
     accentHex: '#7DD3D8',
-    bodyDescription: 'Ice cyan ringed gas giant with faint equatorial bands',
+    bodyDescription: 'Ice cyan ringed gas giant with luminous bands',
     orbit: {
-      semiMajor: 4.85,
+      semiMajor: 5.05,
       eccentricity: 0.04,
-      inclinationDeg: -2.6,
-      ascendingNodeDeg: 310,
-      speed: 0.12,
-      initialAngle: 0.35,
-      planetRadius: 0.32,
+      inclinationDeg: 2.6,
+      ascendingNodeDeg: 312,
+      speed: 0.115,
+      initialAngle: 0.25,
+      planetRadius: 0.31,
       hasRing: true,
       moonCount: 2,
     },
@@ -275,79 +230,33 @@ export const ORBIT_LAYERS: OrbitLayer[] = [
       style: 'banded',
     },
     skills: [
-      {
-        id: 'langgraph',
-        name: 'LangGraph',
-        kind: 'Agent Orchestration',
-        detail:
-          'Coordinates router, retriever, responder, and escalation agents with explicit state transitions and confidence gating.',
-        projectIds: ['agentdesk'],
-        scatter: { x: -24, y: 6, rotate: -1.6 },
-      },
-      {
-        id: 'rag',
-        name: 'RAG',
-        kind: 'Retrieval Pattern',
-        detail:
-          'Grounds support answers in retrieved knowledge base chunks and routes low-confidence queries to a human queue.',
-        projectIds: ['agentdesk'],
-        scatter: { x: 2, y: -14, rotate: 0.9 },
-      },
-      {
-        id: 'graph-rag',
-        name: 'Graph RAG',
-        kind: 'Hybrid Retrieval',
-        detail:
-          'Combines Neo4j multi-tier dependency traversals with vector search so LLM impact assessments stay traceable.',
-        projectIds: ['chainsight'],
-        scatter: { x: 22, y: -6, rotate: 1.5 },
-      },
-      {
-        id: 'embeddings-vector-retrieval',
-        name: 'Embeddings and vector retrieval',
-        kind: 'Semantic Search',
-        detail:
-          'Chunked embeddings tuned for relevance across support documents, supplier impact records, and resume-to-role matching.',
-        projectIds: ['agentdesk', 'chainsight', 'talentmatch'],
-        scatter: { x: -12, y: 16, rotate: -1.0 },
-      },
-      {
-        id: 'whisper',
-        name: 'Whisper',
-        kind: 'Speech Recognition',
-        detail:
-          'Local audio transcription converting meeting recordings into structured text without sending audio to cloud APIs.',
-        projectIds: ['sonoscribe'],
-        scatter: { x: 16, y: 14, rotate: 1.2 },
-      },
-      {
-        id: 'ollama-local-llms',
-        name: 'Ollama and local LLMs',
-        kind: 'Local Runtime',
-        detail:
-          'Runs on-device language models to summarize transcripts privately with zero paid external API dependency.',
-        projectIds: ['sonoscribe'],
-        scatter: { x: -2, y: -2, rotate: -0.7 },
-      },
+      { id: 'claude-mcp', name: 'Claude / MCP', kind: 'AI & Protocol', detail: 'Model Context Protocol tool integrations and agent workflows.', projectIds: ['helix'], scatter: { x: -26, y: -12, rotate: -1.4 } },
+      { id: 'openai', name: 'OpenAI', kind: 'LLM API', detail: 'Structured generation, embeddings, and reasoning pipelines.', projectIds: ['agentdesk', 'talentmatch'], scatter: { x: -4, y: -18, rotate: 0.9 } },
+      { id: 'gemini', name: 'Gemini', kind: 'Multimodal AI', detail: 'Long-context reasoning and multimodal developer tools.', projectIds: [], scatter: { x: 18, y: -12, rotate: 1.2 } },
+      { id: 'langchain', name: 'LangChain', kind: 'Framework', detail: 'Composable chains, retrievers, and LLM tool wrappers.', projectIds: ['agentdesk', 'codeatlas'], scatter: { x: -22, y: 12, rotate: -1.1 } },
+      { id: 'langgraph', name: 'LangGraph', kind: 'Agent Orchestration', detail: 'Stateful router, retriever, responder, and escalation graphs.', projectIds: ['agentdesk'], scatter: { x: -2, y: 16, rotate: 0.8 } },
+      { id: 'graph-rag', name: 'Graph RAG', kind: 'Hybrid Retrieval', detail: 'Fuses Neo4j traversals with vector search for grounded impact analysis.', projectIds: ['chainsight'], scatter: { x: 20, y: 10, rotate: 1.4 } },
+      { id: 'ollama', name: 'Ollama', kind: 'Local Runtime', detail: 'Private on-device LLM inference for zero-cloud meeting summaries.', projectIds: ['sonoscribe', 'helix'], scatter: { x: -10, y: 0, rotate: -0.7 } },
+      { id: 'ethereum', name: 'Ethereum', kind: 'Web3', detail: 'Smart contract networks and decentralized application state.', projectIds: [], scatter: { x: 14, y: 0, rotate: 1.0 } },
     ],
   },
   {
-    id: 'deployment',
-    order: '05',
-    romanNumeral: 'V',
-    name: 'Deployment',
-    stageLabel: 'Runtime Layer',
+    id: 'infra',
+    order: '06',
+    romanNumeral: 'VI',
+    name: 'Cloud & Infra',
+    stageLabel: '06 / Cloud & Infra',
     summary:
-      'Reproducible container packaging so the entire stack moves reliably from local development into hosted environments.',
+      'Containerized packaging, CI/CD automation, Linux environments, and global edge deployments.',
     accentHex: '#C46B48',
-    bodyDescription: 'Rust-ochre rocky outer planet with dusty terminator',
+    bodyDescription: 'Rust-ochre rocky outer world patrolling the rim',
     orbit: {
-      semiMajor: 5.85,
-      eccentricity: 0.06,
-      inclinationDeg: 3.1,
-      ascendingNodeDeg: 68,
+      semiMajor: 5.95,
+      eccentricity: 0.055,
+      inclinationDeg: -2.9,
+      ascendingNodeDeg: 58,
       speed: 0.085,
-      initialAngle: 3.45,
+      initialAngle: 3.3,
       planetRadius: 0.21,
       moonCount: 1,
     },
@@ -359,25 +268,12 @@ export const ORBIT_LAYERS: OrbitLayer[] = [
       style: 'iron',
     },
     skills: [
-      {
-        id: 'docker',
-        name: 'Docker',
-        kind: 'Containerization',
-        detail:
-          'Packages API, dependencies, and runtime configuration into repeatable containers prepared for cloud deployment.',
-        projectIds: ['agentdesk'],
-        scatter: { x: -8, y: 4, rotate: -1.1 },
-      },
-      {
-        id: 'render',
-        name: 'Render',
-        kind: 'Hosting Platform',
-        detail:
-          'Configured as the deployment target for AgentDesk containers (pending live deployment confirmation).',
-        projectIds: ['agentdesk'],
-        scatter: { x: 14, y: -8, rotate: 1.0 },
-        confirmed: false,
-      },
+      { id: 'docker', name: 'Docker', kind: 'Containers', detail: 'Reproducible multi-service container builds for production.', projectIds: ['agentdesk'], scatter: { x: -24, y: -10, rotate: -1.2 } },
+      { id: 'linux', name: 'Linux', kind: 'OS', detail: 'Daily dev environment, shell automation, and server ops.', projectIds: [], scatter: { x: 0, y: -16, rotate: 0.8 } },
+      { id: 'git', name: 'Git', kind: 'Version Control', detail: 'Branch workflows, clean commits, and release management.', projectIds: [], scatter: { x: 24, y: -8, rotate: 1.2 } },
+      { id: 'actions', name: 'Actions', kind: 'CI/CD', detail: 'Scheduled workflows, automated deploys, and build checks.', projectIds: [], scatter: { x: -18, y: 14, rotate: -1.0 } },
+      { id: 'vercel', name: 'Vercel', kind: 'Hosting', detail: 'Production edge deployments and live preview builds.', projectIds: ['chronicle', 'webmorph'], scatter: { x: 6, y: 16, rotate: 0.9 } },
+      { id: 'railway', name: 'Railway', kind: 'Hosting', detail: 'Managed backend containers and database services.', projectIds: [], scatter: { x: 26, y: 12, rotate: 1.1 } },
     ],
   },
 ];

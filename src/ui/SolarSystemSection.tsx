@@ -38,10 +38,10 @@ function SkillsQuickList({
         id="skills-heading"
         className="font-display text-2xl font-medium tracking-tight text-[#F0EEE9] sm:text-3xl"
       >
-        Stack
+        Orrery
       </h2>
       <p className="mt-2 text-sm text-[#9CA3AF]">
-        Five layers ordered from interface to deployment.
+        Six orbital rings spanning languages, interfaces, backends, storage, AI, and cloud infrastructure.
       </p>
 
       <div className="mt-12 space-y-10">
@@ -394,7 +394,7 @@ function FloatingBubbles({
         })}
       </div>
 
-      {layer.id === 'deployment' && (
+      {layer.id === 'infra' && (
         <p className="relative mt-5 font-mono text-[11px] text-[#7C8494]">
           Render held back until deployment is confirmed.
         </p>
@@ -518,7 +518,7 @@ export function SolarSystemSection({
                 className="font-display text-2xl font-medium tracking-tight text-[#F0EEE9] sm:text-3xl"
                 style={{ textShadow: '0 2px 18px rgba(0,0,0,0.92)' }}
               >
-                Stack
+                Orrery
               </h2>
               <p
                 className="mt-1.5 max-w-xs text-xs leading-relaxed text-[#B5BAC4] sm:text-sm"

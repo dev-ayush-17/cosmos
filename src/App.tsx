@@ -124,9 +124,9 @@ export default function App() {
             <div className="relative z-10 mx-auto w-full max-w-6xl px-5 py-20 sm:px-8 lg:py-28">
               <div className="max-w-xl">
                 <h1 className="text-4xl font-medium tracking-tight text-[#F0EEE9] sm:text-6xl lg:text-[4.25rem] lg:leading-[1.05]">
-                  Charting calm systems through deep space.
+                  Ayush. Charting calm systems through deep space.
                 </h1>
-                <p className="mt-6 max-w-[46ch] text-base leading-relaxed text-[#B5BAC4] sm:text-lg">
+                <p className="mt-6 max-w-[52ch] text-base leading-relaxed text-[#B5BAC4] sm:text-lg">
                   {PROFILE.intro}
                 </p>
 
@@ -170,7 +170,7 @@ export default function App() {
                     id="about-heading"
                     className="text-2xl font-medium tracking-tight text-[#F0EEE9] sm:text-3xl"
                   >
-                    Pilot profile
+                    Genesis
                   </h2>
                   <p className="mt-2 text-sm text-[#9CA3AF]">{PROFILE.role}</p>
                 </div>

@@ -691,7 +691,7 @@ export function HowIWorkSection({ quickView }: HowIWorkSectionProps) {
             id="how-i-work-heading"
             className="font-display text-2xl font-medium tracking-tight text-[#ECEEF2] sm:text-3xl"
           >
-            Mission control
+            Ignition
           </h2>
           <p className="mt-3 max-w-[54ch] text-base leading-relaxed text-[#9399A6]">
             {HOW_I_WORK_SUBHEADING}

@@ -49,10 +49,10 @@ export interface SkillGroup {
 }
 
 export const PROFILE = {
-  name: 'Ayush · Lbyarinth',
+  name: 'Ayush',
   role: 'AI systems engineer & interactive web builder',
   intro:
-    'I am Ayush (callsign Lbyarinth). I build multi-agent AI tools, resilient web systems, and quiet real-time 3D experiences that feel fast on everyday hardware.',
+    'I am Ayush — engineering multi-agent AI constellations, fault-tolerant full-stack architectures, and real-time GLSL worlds that bend light at 60 fps. From Neo4j Graph RAG engines to local-first LLM workflows, I turn ambitious ideas into calm, production-grade systems built to endure deep orbit.',
   bio: 'Somewhere between software architecture and deep-space cartography, I build tools that turn messy real-world problems into calm, reliable systems — from Graph RAG copilots and local-first AI workflows to full-stack web applications and GLSL shaders.',
   location: 'Operating from Earth orbit · github.com/dev-ayush-17',
   email: 'hello@example.com',
