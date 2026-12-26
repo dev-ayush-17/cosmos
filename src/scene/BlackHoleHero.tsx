@@ -320,6 +320,7 @@ export default function BlackHoleHero({ onUnavailable }: BlackHoleHeroProps) {
   const [contextLost, setContextLost] = useState(false);
   const [failed, setFailed] = useState(webglUnavailableCached);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const inViewRef = useRef(true);
   const pointerTargetRef = useRef({ x: 0, y: 0 });
   const pointerCurrentRef = useRef({ x: 0, y: 0 });
   const scrollRef = useRef(0);
@@ -329,16 +330,21 @@ export default function BlackHoleHero({ onUnavailable }: BlackHoleHeroProps) {
   const cleanupContextListenersRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        setInView(entries.some((e) => e.isIntersecting));
-      },
-      { rootMargin: '120px 0px' },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
+    const updateVisibility = () => {
+      const el = containerRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const visible = rect.bottom > 0 && rect.top < window.innerHeight;
+      inViewRef.current = visible;
+      setInView((prev) => (prev === visible ? prev : visible));
+    };
+    updateVisibility();
+    window.addEventListener('scroll', updateVisibility, { passive: true });
+    window.addEventListener('resize', updateVisibility, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', updateVisibility);
+      window.removeEventListener('resize', updateVisibility);
+    };
   }, []);
 
   useEffect(() => {
@@ -364,6 +370,7 @@ export default function BlackHoleHero({ onUnavailable }: BlackHoleHeroProps) {
 
   useEffect(() => {
     const onPointerMove = (event: PointerEvent) => {
+      if (!inViewRef.current) return;
       const nx = (event.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
       const ny = (event.clientY / Math.max(window.innerHeight, 1)) * 2 - 1;
       pointerTargetRef.current.x = Math.max(-1, Math.min(1, nx));
@@ -378,6 +385,7 @@ export default function BlackHoleHero({ onUnavailable }: BlackHoleHeroProps) {
     };
 
     const onPointerDown = (event: PointerEvent) => {
+      if (!inViewRef.current) return;
       // Only trigger gravity pulse from hero area (don't steal clicks from buttons/links)
       const target = event.target as HTMLElement | null;
       if (target && target.closest('a, button, header')) return;
@@ -456,10 +464,10 @@ export default function BlackHoleHero({ onUnavailable }: BlackHoleHeroProps) {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 h-full w-full overflow-hidden bg-black"
       >
-        <div className={contextLost ? 'invisible h-full w-full' : 'h-full w-full'}>
+        <div className={contextLost || !inView ? 'invisible h-full w-full' : 'h-full w-full'}>
           <Canvas
             frameloop={reducedMotion || !inView ? 'demand' : 'always'}
-            dpr={[1, 1.5]}
+            dpr={[1, 1.25]}
             camera={{ position: [0, 0, 1], fov: 50 }}
             gl={{
               alpha: false,

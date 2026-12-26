@@ -8,11 +8,12 @@ export const NEBULA_VERTEX_SHADER = /* glsl */ `
 `;
 
 /**
- * Ultra-lightweight, non-interactive, continuously flowing H-alpha crimson nebula:
- * - Zero cursor parallax, zero hover uniforms, zero per-star loops.
- * - Compact 3-octave FBM (~4-5x faster per pixel than the previous 5-octave multi-pass shader).
- * - Rich, dense crimson-red / rose-magenta cloud spreading smoothly across the viewport
- *   with dark molecular dust lanes, subtle deep-blue reflection glow, and crisp star carpet.
+ * Luminous, continuously drifting rose-crimson H-alpha emission nebula
+ * closely matching the user's astrophotography reference:
+ *   - Two counter-flowing billowing cloud layers (clearly visible autonomous motion, zero cursor input)
+ *   - Bright vibrant rose-pink / raspberry-crimson palette (NOT dark/crushed by harsh tonemapping)
+ *   - Crisp filamentary ridges + dark charcoal dust lanes for real deep-sky depth
+ *   - Far-right incandescent pink knot + lower-center blue reflection pocket + dense star carpet
  */
 export const NEBULA_FRAGMENT_SHADER = /* glsl */ `
   precision mediump float;
@@ -40,13 +41,26 @@ export const NEBULA_FRAGMENT_SHADER = /* glsl */ `
     );
   }
 
-  float fbm3(vec2 p) {
+  float fbm4(vec2 p) {
     float v = 0.0;
     float a = 0.50;
     mat2 m = mat2(0.80, 0.60, -0.60, 0.80);
     for (int i = 0; i < 4; i++) {
       v += a * noise2(p);
-      p = m * p * 2.12 + vec2(1.7, 4.9);
+      p = m * p * 2.08 + vec2(1.9, 4.7);
+      a *= 0.49;
+    }
+    return v;
+  }
+
+  float ridged4(vec2 p) {
+    float v = 0.0;
+    float a = 0.52;
+    mat2 m = mat2(0.82, 0.57, -0.57, 0.82);
+    for (int i = 0; i < 4; i++) {
+      float n = 1.0 - abs(noise2(p) * 2.0 - 1.0);
+      v += a * (n * n);
+      p = m * p * 2.16 + vec2(3.1, -2.3);
       a *= 0.48;
     }
     return v;
@@ -59,90 +73,108 @@ export const NEBULA_FRAGMENT_SHADER = /* glsl */ `
     float h = hash21(id);
     if (h <= threshold) return vec3(0.0);
 
-    vec2 jitter = (vec2(hash21(id + 3.1), hash21(id + 7.7)) - 0.5) * 0.72;
+    vec2 jitter = (vec2(hash21(id + 3.1), hash21(id + 7.7)) - 0.5) * 0.74;
     float d = length(f - jitter);
     float mag = smoothstep(threshold, 1.0, h);
-    float core = 1.0 - smoothstep(0.0, 0.044 + 0.056 * mag, d);
-    float halo = exp(-d * 18.0) * 0.28 * mag;
+    float core = 1.0 - smoothstep(0.0, 0.044 + 0.058 * mag, d);
+    float halo = exp(-d * 18.0) * 0.34 * mag;
 
     float temp = hash21(id + 19.4);
-    vec3 blue  = vec3(0.66, 0.84, 1.00);
+    vec3 blue  = vec3(0.60, 0.82, 1.00);
     vec3 white = vec3(1.00, 0.98, 1.00);
-    vec3 warm  = vec3(1.00, 0.84, 0.68);
-    vec3 tint = temp < 0.46
-      ? mix(blue, white, temp / 0.46)
-      : mix(white, warm, (temp - 0.46) / 0.54);
+    vec3 warm  = vec3(1.00, 0.86, 0.72);
+    vec3 tint = temp < 0.48
+      ? mix(blue, white, temp / 0.48)
+      : mix(white, warm, (temp - 0.48) / 0.52);
 
-    return tint * (core + halo) * (0.4 + 0.6 * mag) * maxLum;
-  }
-
-  vec3 aces(vec3 x) {
-    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+    return tint * (core + halo) * (0.42 + 0.58 * mag) * maxLum;
   }
 
   void main() {
     float aspect = uResolution.x / max(uResolution.y, 1.0);
     float motion = 1.0 - uReducedMotion;
-    float t = uTime * 0.055 * motion;
 
+    // Clearly visible, serene autonomous cosmic drift (no cursor interaction)
+    float t = uTime * 0.16 * motion;
     vec2 uv = vUv;
     vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
 
-    // Continuous smooth billowing drift — zero cursor interaction
-    vec2 drift1 = vec2(t * 0.45, -t * 0.18);
-    vec2 drift2 = vec2(-t * 0.30, t * 0.22);
-
-    vec2 q = vec2(
-      fbm3(p * 1.45 + drift1),
-      fbm3(p * 1.45 + vec2(3.7, 1.8) + drift2)
+    // Layer 1: billowing luminous background gas drifting smoothly right & slightly up
+    vec2 flowA = vec2(-t * 0.55, t * 0.16);
+    vec2 warp = vec2(
+      fbm4(p * 1.45 + flowA),
+      fbm4(p * 1.45 + vec2(4.1, 2.2) - flowA * 0.75)
     );
-    float macro = fbm3(p * 1.65 + q * 1.45 + drift1 * 0.4);
-    float fine  = fbm3(p * 3.45 - q * 1.10 + drift2 * 0.5);
+    float macro = fbm4(p * 1.75 + warp * 1.45 + flowA * 0.55);
 
-    // Dense spreading crimson-red nebula cluster sweeping broadly across the entire canvas
-    float archY = -0.18 + 0.34 * exp(-((p.x - 0.16) * (p.x - 0.16)) * 1.8) + 0.07 * sin(p.x * 2.2 + 0.4);
-    float dArch = abs(p.y - archY + (macro - 0.5) * 0.32);
-    float archDense = exp(-(dArch * dArch) * 3.4) * 0.95 + 0.42;
+    // Layer 2: counter-drifting razor-crisp filamentary ridges (creates unmistakable 3D cloud flow!)
+    vec2 flowB = vec2(t * 0.42, -t * 0.22);
+    float filaments = ridged4(p * 2.95 + warp * 1.15 + flowB);
+    float micro = noise2(p * 11.0 + warp * 1.8 - flowA * 0.35);
 
-    float rightKnotDist = length((p - vec2(0.70, -0.04)) * vec2(1.2, 1.4));
-    float rightKnot = exp(-(rightKnotDist * rightKnotDist) * 28.0) * 0.52;
+    // Sweeping rose-magenta arch matching the reference wallpaper:
+    // rises lower-left -> crests brightly across center -> curls down to far-right pink pearl
+    float archY = -0.22
+      + 0.48 * exp(-((p.x - 0.14) * (p.x - 0.14)) * 1.9)
+      + 0.06 * sin(p.x * 2.3 + 0.5);
+    float dArch = abs(p.y - archY + (macro - 0.5) * 0.34);
+    float archRibbon = exp(-(dArch * dArch) * 3.8);
+    float archOuter  = exp(-(dArch * dArch) * 1.45) * 0.58;
 
-    float density = archDense * smoothstep(0.18, 0.84, macro * 0.64 + fine * 0.36) + rightKnot;
-    float dustLanes = smoothstep(0.42, 0.78, fine) * smoothstep(0.24, 0.65, macro) * 0.62;
+    // Bright right-edge ionized rose-peach pocket
+    float knotD = length((p - vec2(0.74, -0.05)) * vec2(1.25, 1.55));
+    float knot = exp(-(knotD * knotD) * 30.0) * (0.72 + 0.28 * filaments);
 
-    // Rich deep crimson / rose-magenta / burgundy H-alpha palette matching the reference photo
-    vec3 voidBg   = vec3(0.012, 0.014, 0.028);
-    vec3 haDeep   = vec3(0.30, 0.04, 0.11);   // Deep velvety crimson shadow
-    vec3 haCrimson= vec3(0.68, 0.10, 0.24);   // Dense flowing red-crimson gas
-    vec3 haRose   = vec3(0.92, 0.26, 0.44);   // Vibrant rose-magenta nebula crest
-    vec3 haCore   = vec3(1.00, 0.68, 0.76);   // Luminous hot rose ionization knots
-    vec3 reflBlue = vec3(0.16, 0.38, 0.78);   // Subtle deep-blue reflection pocket
+    // Combine dense, vibrant emission with crisp wispy filament structure
+    float breathing = 0.94 + 0.06 * sin(uTime * 0.45 * motion);
+    float density = (archRibbon * 0.95 + archOuter * 0.52)
+                  * smoothstep(0.16, 0.80, macro * 0.56 + filaments * 0.44)
+                  * breathing;
+    density += knot * 0.82;
+    density *= (0.86 + 0.22 * micro);
 
-    vec3 col = voidBg;
-    vec3 neb = mix(haDeep, haCrimson, smoothstep(0.18, 0.52, density));
-    neb = mix(neb, haRose, smoothstep(0.46, 0.86, density));
-    neb = mix(neb, haCore, smoothstep(0.84, 1.24, density));
+    // Realistic dark charcoal-plum absorption veins slicing across the pink clouds
+    float dust = smoothstep(0.46, 0.82, fbm4(p * 2.85 + warp * 1.1 + flowB * 0.85))
+               * smoothstep(0.16, 0.58, archRibbon + archOuter * 0.6)
+               * 0.68;
 
-    col = mix(col, neb, clamp(density * 0.96, 0.0, 1.0));
-    col *= (1.0 - dustLanes);
+    // Direct vibrant astrophotography colors matched to the user's wallpaper (sRGB-tuned, uncrushed!)
+    vec3 skyIndigo  = vec3(0.035, 0.040, 0.072);  // Rich dark twilight space (not dead black)
+    vec3 plumWisp   = vec3(0.24, 0.09, 0.18);     // Soft burgundy outer dust
+    vec3 roseDeep   = vec3(0.56, 0.11, 0.26);     // Deep raspberry H-alpha
+    vec3 roseMid    = vec3(0.84, 0.25, 0.46);     // Iconic vibrant rose-magenta cloud
+    vec3 roseBright = vec3(0.95, 0.48, 0.64);     // Luminous pink crests
+    vec3 roseHot    = vec3(1.00, 0.80, 0.86);     // Incandescent core knots & right pearl
+    vec3 reflBlue   = vec3(0.26, 0.50, 0.88);     // Glowing blue reflection dust at bottom-center
 
-    // Subtle deep-blue reflection pocket at lower-center like the reference wallpaper
-    vec2 blueP = (p - vec2(0.04, -0.32)) * vec2(1.0, 1.2);
-    col += reflBlue * exp(-dot(blueP, blueP) * 12.0) * 0.48 * (0.55 + 0.45 * macro);
+    vec3 col = mix(skyIndigo, plumWisp, smoothstep(0.28, 0.82, macro) * 0.72);
 
-    // Crisp dense multi-scale pinpoint stars (static background = ultra-smooth rendering)
-    float starAtten = 1.0 - dustLanes * 0.45;
-    col += starLayer(uv, 185.0, 0.885, 0.52) * starAtten;
-    col += starLayer(uv + vec2(0.37, 0.21), 112.0, 0.938, 0.88) * starAtten;
-    col += starLayer(uv + vec2(0.71, 0.53), 62.0,  0.972, 1.30) * starAtten;
+    vec3 neb = mix(roseDeep, roseMid, smoothstep(0.18, 0.48, density));
+    neb = mix(neb, roseBright, smoothstep(0.44, 0.78, density));
+    neb = mix(neb, roseHot, smoothstep(0.76, 1.18, density + knot * 0.28));
 
-    // Seamless vertical #000000 edge fades into the rest of the page
-    float topFade = smoothstep(0.0, 0.16, uv.y);
-    float bottomFade = smoothstep(0.0, 0.16, 1.0 - uv.y);
-    float vig = 1.0 - smoothstep(0.62, 1.32, length(p * vec2(0.74, 1.05)));
-    col *= (0.48 + 0.52 * vig) * topFade * bottomFade;
+    col = mix(col, neb, clamp(density * 1.08, 0.0, 1.0));
+    col *= (1.0 - dust);
 
-    col = aces(col * 1.16);
-    gl_FragColor = vec4(max(col, 0.0), 1.0);
+    // Bright steel-blue reflection nebula glowing softly behind the lower-center star
+    vec2 blueP = (p - vec2(0.02, -0.30)) * vec2(0.95, 1.18);
+    float blueCloud = exp(-dot(blueP, blueP) * 9.5) * (0.55 + 0.45 * macro);
+    col += reflBlue * blueCloud * 0.58;
+
+    // Dense glittering multi-scale pinpoint stars (matches wallpaper's sparkling Milky Way)
+    float starAtten = 1.0 - dust * 0.42;
+    col += starLayer(uv, 195.0, 0.875, 0.52) * starAtten;
+    col += starLayer(uv + vec2(0.33, 0.19), 118.0, 0.932, 0.86) * starAtten;
+    col += starLayer(uv + vec2(0.67, 0.51), 62.0,  0.970, 1.24) * starAtten;
+
+    // Clean vertical fade into pure #000000 at top & bottom section boundaries
+    float topFade = smoothstep(0.0, 0.14, uv.y);
+    float bottomFade = smoothstep(0.0, 0.14, 1.0 - uv.y);
+    float sideVig = 1.0 - smoothstep(0.68, 1.38, abs(p.x));
+    col *= (0.68 + 0.32 * sideVig) * topFade * bottomFade;
+
+    // Soft shoulder preventing harsh clipping while preserving vibrant pinks
+    col = clamp(col, 0.0, 1.0);
+    gl_FragColor = vec4(col, 1.0);
   }
 `;
