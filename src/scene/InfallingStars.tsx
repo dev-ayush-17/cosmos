@@ -74,7 +74,7 @@ const camPos = new THREE.Vector3();
 const camForward = new THREE.Vector3();
 const camRight = new THREE.Vector3();
 const camUp = new THREE.Vector3();
-const worldUp = new THREE.Vector3(0.148, 1.0, 0.0).normalize();
+const worldUp = new THREE.Vector3(0.22, 1.0, 0.0).normalize();
 const pWorld = new THREE.Vector3();
 const pNext = new THREE.Vector3();
 const relVec = new THREE.Vector3();
@@ -147,9 +147,12 @@ export function InfallingStars({
       const motionScale = reducedMotion ? 0 : 1;
       const time = elapsedTime * motionScale;
 
-      const camDist = (22.5 + scrollRef.current * 4.5) * portraitPullback;
-      const yaw = -0.14 + pointerCurrentRef.current.x * 0.30 * motionScale + time * 0.012;
-      const pitch = 0.008 + pointerCurrentRef.current.y * 0.12 * motionScale + scrollRef.current * 0.05;
+      const camDist = (23.2 + scrollRef.current * 4.5) * portraitPullback;
+      const yaw = -0.14 + pointerCurrentRef.current.x * 0.42 * motionScale + time * 0.014;
+      const pitch = Math.min(
+        Math.max(0.245 + pointerCurrentRef.current.y * 0.22 * motionScale + scrollRef.current * 0.08, 0.06),
+        0.52,
+      );
 
       camPos.set(
         Math.sin(yaw) * Math.cos(pitch) * camDist,
@@ -231,7 +234,7 @@ export function InfallingStars({
         dummy.position.set(worldX, worldY, 0);
 
         const stretch = 1.0 + (1.0 - normR) * 2.6;
-        const s = o.baseScale * (0.48 + life * 0.85) * (22.5 / depth);
+        const s = o.baseScale * (0.48 + life * 0.85) * (23.2 / depth);
         dummy.scale.set(s * stretch, s * 0.56, 1);
         dummy.rotation.set(0, 0, screenAngle);
 

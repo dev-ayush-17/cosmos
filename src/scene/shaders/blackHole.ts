@@ -150,9 +150,9 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
 
     float rNorm = (r - DISK_INNER) / (DISK_OUTER - DISK_INNER);
 
-    // Smooth bright inner ISCO rim fading naturally into deep space
-    float innerEdge = smoothstep(0.0, 0.048, rNorm);
-    float outerEdge = pow(max(1.0 - rNorm, 0.0), 1.42);
+    // Smooth bright inner ISCO rim fading like silky stardust into pure black
+    float innerEdge = smoothstep(0.0, 0.055, rNorm);
+    float outerEdge = pow(max(1.0 - rNorm, 0.0), 1.85);
     float profile = innerEdge * outerEdge;
 
     // Differential Keplerian orbital shear
@@ -190,13 +190,13 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
     float blueShift = smoothstep(0.20, 0.92, cosTheta) * (1.0 - smoothstep(0.0, 0.36, rNorm));
     col = mix(col, coolEdge * 1.28, blueShift * 0.32);
 
-    // Bright continuous inner plasma ring hugging the event horizon
-    float iscoRing = exp(-rNorm * 10.0) * 2.25;
-    float orderBoost = crossingCount == 0 ? 1.00 : (crossingCount == 1 ? 1.18 : 0.90);
+    // Smoothly blend outer disk edge and keep secondary arch brightness harmonious
+    float iscoRing = exp(-rNorm * 10.5) * 2.15;
+    float orderBoost = crossingCount == 0 ? 1.05 : (crossingCount == 1 ? 1.02 : 0.78);
 
-    // Slightly softer front opacity so the unbroken spherical photon ring reads clearly underneath
-    float alpha = clamp(profile * mix(0.36, 0.80, filaments) * 0.72, 0.0, 0.72);
-    vec3 emission = col * profile * filaments * doppler * (1.0 + iscoRing) * orderBoost * 1.65;
+    // Rich continuous plasma ribbon opacity (seamless transitions at every crossing)
+    float alpha = clamp(profile * mix(0.42, 0.88, filaments) * 0.78, 0.0, 0.78);
+    vec3 emission = col * profile * filaments * doppler * (1.0 + iscoRing) * orderBoost * 1.62;
 
     return vec4(emission, alpha);
   }
@@ -209,12 +209,14 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
     float motionScale = mix(1.0, 0.0, uReducedMotion);
     float time = uTime * motionScale;
 
-    // Clean full-object framing with near-equatorial Interstellar pitch (~2.4°)
+    // Slightly pulled-back camera distance so the wider 3D tilted vortex breathes cleanly
     float portraitPullback = max(1.0, 1.42 / max(aspect.x, 0.46));
-    float camDist = (22.5 + uScroll * 4.5) * portraitPullback;
-    float yaw = -0.14 + uMouse.x * 0.30 * motionScale + time * 0.012;
-    // Crisp balanced horizontal symmetry (~0.5° tilt -> EQUAL upper & lower arches!)
-    float pitch = 0.008 + uMouse.y * 0.12 * motionScale + uScroll * 0.05;
+    float camDist = (23.2 + uScroll * 4.5) * portraitPullback;
+    // Open 3D Interstellar/M87* tilt (~14° at rest) so the disk wraps around the sphere
+    // as ONE continuous swirling vortex, never a flat line slicing it in two.
+    // Moving cursor vertically orbits interactively from near-edge-on (~3°) to open vortex (~28°)!
+    float yaw = -0.14 + uMouse.x * 0.42 * motionScale + time * 0.014;
+    float pitch = clamp(0.245 + uMouse.y * 0.22 * motionScale + uScroll * 0.08, 0.06, 0.52);
 
     vec3 ro = vec3(
       sin(yaw) * cos(pitch) * camDist,
@@ -223,7 +225,7 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
     );
 
     vec3 forward = safeNormalize(-ro, vec3(0.0, 0.0, -1.0));
-    vec3 worldUp = normalize(vec3(0.148, 1.0, 0.0));
+    vec3 worldUp = normalize(vec3(0.22, 1.0, 0.0));
     vec3 right = safeNormalize(cross(forward, worldUp), vec3(1.0, 0.0, 0.0));
     vec3 up = cross(right, forward);
 
