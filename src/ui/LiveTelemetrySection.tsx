@@ -1,11 +1,10 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, Minus, Square, Star, X } from 'lucide-react';
+import { TelemetryStarsBackdrop } from './TelemetryStarsBackdrop';
 import type {
   TelemetryData,
   TelemetrySignalDay,
 } from '../data/telemetry';
-
-const TelemetrySpaceScene = lazy(() => import('../scene/TelemetrySpaceScene'));
 
 /**
  * Classical observatory palette harmonized with Flight Log:
@@ -642,15 +641,13 @@ export function LiveTelemetrySection() {
       className="relative overflow-hidden border-t border-[#ECE7DC]/12 bg-black py-24 sm:py-32"
       aria-labelledby="telemetry-heading"
     >
-      {/* Flight Log 3D deep-space starfield & spiral galaxies backdrop */}
-      <Suspense fallback={null}>
-        <TelemetrySpaceScene />
-      </Suspense>
+      {/* Flight Log starfield & 3 spiral galaxies (guaranteed visible alongside all 4 WebGL scenes) */}
+      <TelemetryStarsBackdrop />
 
-      {/* Subtle top/bottom vignette to blend seamlessly into neighboring sections */}
+      {/* Subtle edge vignette to blend seamlessly into neighboring sections */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/75 via-transparent to-black/80"
+        className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-black/45 via-transparent to-black/50"
       />
 
       <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8">
