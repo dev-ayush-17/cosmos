@@ -1,25 +1,43 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, Star } from 'lucide-react';
+import { ArrowUpRight, Minus, Square, Star, X } from 'lucide-react';
 import type {
   TelemetryData,
   TelemetrySignalDay,
 } from '../data/telemetry';
 
 /**
- * Ground-station instrument palette — intentionally distinct from generic neon HUDs:
- * carbon graphite, warm aluminum ink, P31 phosphor green, and tungsten amber.
+ * Bright, authentic per-language colors (official ecosystem hues tuned for dark canvas).
  */
-const PHOSPHOR = '#9BD18B';
-const TUNGSTEN = '#D9A066';
-const INK = '#E6E2D8';
-const LANGUAGE_SWATCHES = [
-  '#E6E2D8', // Aluminum ink
-  '#9BD18B', // Phosphor green
-  '#D9A066', // Tungsten amber
-  '#8BA9C9', // Cool steel
-  '#A895B8', // Muted plum
-  '#6E737B', // Graphite
+const LANGUAGE_COLOR_MAP: Record<string, string> = {
+  'Jupyter Notebook': '#FF6B2B',
+  Python: '#FFD43B',
+  TypeScript: '#38BDF8',
+  JavaScript: '#FACC15',
+  CSS: '#C084FC',
+  HTML: '#FB7185',
+  Shell: '#4ADE80',
+  Dockerfile: '#22D3EE',
+  SQL: '#60A5FA',
+  Go: '#2DD4BF',
+  Rust: '#F97316',
+  C: '#94A3B8',
+  'C++': '#F472B6',
+  Java: '#F59E0B',
+  Other: '#34D399',
+};
+
+const FALLBACK_COLORS = [
+  '#FF6B2B',
+  '#FFD43B',
+  '#38BDF8',
+  '#C084FC',
+  '#34D399',
+  '#FB7185',
 ];
+
+function getLanguageColor(name: string, index: number): string {
+  return LANGUAGE_COLOR_MAP[name] ?? FALLBACK_COLORS[index % FALLBACK_COLORS.length];
+}
 
 function isValidTelemetry(value: unknown): value is TelemetryData {
   if (!value || typeof value !== 'object') return false;
@@ -69,7 +87,7 @@ function formatSyncedClock(iso: string): string {
     hour12: false,
     timeZone: 'UTC',
   });
-  return `${day} at ${time} UTC`;
+  return `${day} · ${time} UTC`;
 }
 
 function formatRelativeAge(iso: string, referenceIso: string): string {
@@ -77,8 +95,8 @@ function formatRelativeAge(iso: string, referenceIso: string): string {
   const ref = Date.parse(referenceIso);
   if (Number.isNaN(target) || Number.isNaN(ref)) return '';
   const diffDays = Math.max(0, Math.floor((ref - target) / (1000 * 60 * 60 * 24)));
-  if (diffDays === 0) return 'same day';
-  if (diffDays === 1) return '1 day ago';
+  if (diffDays === 0) return 'today';
+  if (diffDays === 1) return '1d ago';
   if (diffDays < 30) return `${diffDays}d ago`;
   const months = Math.floor(diffDays / 30);
   if (months < 12) return `${months}mo ago`;
@@ -92,6 +110,14 @@ function formatBytes(bytes: number): string {
   const kb = bytes / 1024;
   if (kb < 1000) return `${Math.round(kb)} KB`;
   return `${(kb / 1024).toFixed(1)} MB`;
+}
+
+function getHostname(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
 }
 
 interface SignalPoint {
@@ -130,12 +156,81 @@ function sliceLastMonths(
   });
 }
 
-function getHostname(url: string): string {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return url;
-  }
+/**
+ * Live developer heartbeat — ECG oscilloscope waveform showing ongoing build activity.
+ */
+function HeartbeatMonitor({
+  lastActivityIso,
+  syncedAt,
+}: {
+  lastActivityIso: string | null;
+  syncedAt: string;
+}) {
+  const ecgPath =
+    'M 0 22 L 34 22 L 42 18 L 49 22 L 62 22 L 68 27 L 75 6 L 83 36 L 90 15 L 96 22 L 122 22 L 130 17 L 137 22 L 160 22 L 166 26 L 173 9 L 181 34 L 188 16 L 194 22 L 240 22';
+
+  const lastAge = lastActivityIso
+    ? formatRelativeAge(lastActivityIso, syncedAt)
+    : null;
+
+  return (
+    <div className="flex items-center gap-4 border border-[#F0EEE9]/12 bg-[#0A0C0F] px-4 py-2.5">
+      <div className="flex items-center gap-2.5">
+        <span className="relative flex h-2.5 w-2.5 shrink-0">
+          <span
+            aria-hidden="true"
+            className="telemetry-live-ping absolute inline-flex h-full w-full rounded-full bg-[#4ADE80]"
+          />
+          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#4ADE80]" />
+        </span>
+        <div className="leading-tight">
+          <p className="text-xs font-medium text-[#F0EEE9]">
+            Building in workshop
+          </p>
+          {lastAge && (
+            <p className="font-mono text-[11px] text-[#8A94A3]">
+              last push {lastAge}
+            </p>
+          )}
+        </div>
+      </div>
+
+      <svg
+        viewBox="0 0 240 42"
+        className="h-8 w-28 shrink-0 overflow-visible sm:w-36"
+        role="img"
+        aria-label="Heartbeat pulse indicating active development"
+      >
+        <defs>
+          <filter id="ecg-glow" x="-20%" y="-40%" width="140%" height="180%">
+            <feGaussianBlur stdDeviation="1.8" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+        <path
+          d={ecgPath}
+          fill="none"
+          stroke="rgba(74, 222, 128, 0.2)"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d={ecgPath}
+          fill="none"
+          stroke="#4ADE80"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          filter="url(#ecg-glow)"
+          className="telemetry-ecg-trace"
+        />
+      </svg>
+    </div>
+  );
 }
 
 interface StripChartProps {
@@ -147,11 +242,8 @@ interface StripChartProps {
   viewBoxHeight: number;
 }
 
-/**
- * Interactive oscilloscope strip-chart recorder.
- * Hover or focus-scrub across the waveform to read exact bucket counts.
- */
-function StripChart({
+/** GraphQL contribution signal line (rendered only when GITHUB_TOKEN provides real data) */
+function SignalStripChart({
   points,
   total,
   windowLabel,
@@ -163,12 +255,11 @@ function StripChart({
 
   const padLeft = 36;
   const padRight = 14;
-  const padTop = 18;
-  const padBottom = 14;
+  const padTop = 16;
+  const padBottom = 12;
   const chartW = viewBoxWidth - padLeft - padRight;
   const chartH = viewBoxHeight - padTop - padBottom;
   const maxVal = Math.max(1, ...points.map((p) => p.count));
-  const midVal = Math.round(maxVal / 2);
 
   const coords = useMemo(
     () =>
@@ -204,143 +295,121 @@ function StripChart({
   const baselineY = padTop + chartH;
   const areaPath = `${linePath} L ${coords[coords.length - 1].x.toFixed(2)} ${baselineY.toFixed(2)} L ${coords[0].x.toFixed(2)} ${baselineY.toFixed(2)} Z`;
 
-  const inspectedIdx = activeIndex ?? coords.length - 1;
-  const inspected = coords[inspectedIdx];
+  const inspected = coords[activeIndex ?? coords.length - 1];
   const last = coords[coords.length - 1];
 
   return (
-    <div>
-      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+    <div className="mb-10 border border-[#F0EEE9]/10 bg-[#0A0C0F] p-5 sm:p-7">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-4">
         <div className="flex items-baseline gap-3">
-          <span className="font-display text-3xl font-medium tracking-tight text-[#E6E2D8] tabular-nums sm:text-4xl">
+          <span className="font-display text-2xl font-medium text-[#F0EEE9] tabular-nums sm:text-3xl">
             {total.toLocaleString()}
           </span>
-          <span className="text-sm text-[#8A8D91]">
-            public contributions ({windowLabel})
+          <span className="text-sm text-[#8A94A3]">
+            contributions ({windowLabel})
           </span>
         </div>
-
-        <div className="flex items-baseline gap-2.5 text-xs tabular-nums">
-          <span className="text-[#8A8D91]">
-            {activeIndex === null ? 'Latest' : 'Sample'}
+        <p className="font-mono text-xs tabular-nums">
+          <span className="text-[#8A94A3]">
+            {formatDateFull(inspected.date)}{' '}
           </span>
-          <span className="font-mono text-[#E6E2D8]">
-            {formatDateFull(inspected.date)}
+          <span className="text-[#F59E0B]">
+            {inspected.count} {inspected.count === 1 ? 'commit' : 'commits'}
           </span>
-          <span style={{ color: TUNGSTEN }} className="font-mono">
-            {inspected.count} {inspected.count === 1 ? 'hit' : 'hits'}
-          </span>
-        </div>
+        </p>
       </div>
 
       <svg
         viewBox={`0 0 ${viewBoxWidth} ${viewBoxHeight}`}
-        className="h-44 w-full cursor-crosshair select-none overflow-visible sm:h-52"
+        className="h-36 w-full cursor-crosshair select-none overflow-visible sm:h-44"
         role="img"
-        aria-label={`Contribution signal trace showing ${total} public contributions over ${windowLabel}`}
+        aria-label={`Contribution signal line showing ${total} public contributions over ${windowLabel}`}
         onPointerMove={handlePointerMove}
         onPointerLeave={() => setActiveIndex(null)}
       >
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={PHOSPHOR} stopOpacity="0.22" />
-            <stop offset="100%" stopColor={PHOSPHOR} stopOpacity="0.0" />
+            <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.26" />
+            <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
           </linearGradient>
         </defs>
 
-        {/* Calibrated horizontal graticule */}
-        {[
-          { y: padTop, label: String(maxVal) },
-          { y: padTop + chartH / 2, label: String(midVal) },
-          { y: baselineY, label: '0' },
-        ].map((line) => (
-          <g key={line.y}>
-            <line
-              x1={padLeft}
-              y1={line.y}
-              x2={viewBoxWidth - padRight}
-              y2={line.y}
-              stroke="rgba(230, 226, 216, 0.08)"
-              strokeWidth="1"
-            />
-            <text
-              x={padLeft - 8}
-              y={line.y + 3.5}
-              textAnchor="end"
-              fill="#6E737B"
-              fontSize="10"
-              fontFamily="ui-monospace, SFMono-Regular, monospace"
-            >
-              {line.label}
-            </text>
-          </g>
+        {[padTop, padTop + chartH / 2, baselineY].map((y, idx) => (
+          <line
+            key={idx}
+            x1={padLeft}
+            y1={y}
+            x2={viewBoxWidth - padRight}
+            y2={y}
+            stroke="rgba(240, 238, 233, 0.08)"
+            strokeWidth="1"
+            strokeDasharray="3 4"
+          />
         ))}
 
-        {/* Vertical vernier tick marks along baseline */}
-        {coords.map((c, idx) => {
-          const isMajor = idx === 0 || idx === coords.length - 1 || idx % 4 === 0;
-          if (!isMajor) return null;
-          return (
-            <line
-              key={c.date}
-              x1={c.x}
-              y1={baselineY}
-              x2={c.x}
-              y2={baselineY + (idx === 0 || idx === coords.length - 1 ? 6 : 3)}
-              stroke="rgba(230, 226, 216, 0.22)"
-              strokeWidth="1"
-            />
-          );
-        })}
+        <text
+          x={padLeft - 8}
+          y={padTop + 3.5}
+          textAnchor="end"
+          fill="#6E7681"
+          fontSize="10"
+          fontFamily="ui-monospace, SFMono-Regular, monospace"
+        >
+          {maxVal}
+        </text>
+        <text
+          x={padLeft - 8}
+          y={baselineY + 3.5}
+          textAnchor="end"
+          fill="#6E7681"
+          fontSize="10"
+          fontFamily="ui-monospace, SFMono-Regular, monospace"
+        >
+          0
+        </text>
 
         <path d={areaPath} fill={`url(#${gradientId})`} />
-
         <path
           d={linePath}
           fill="none"
-          stroke={PHOSPHOR}
-          strokeWidth="1.75"
+          stroke="#38BDF8"
+          strokeWidth="1.85"
           strokeLinejoin="round"
           strokeLinecap="round"
         />
 
-        {/* Interactive crosshair */}
         {activeIndex !== null && (
-          <g>
+          <>
             <line
               x1={inspected.x}
               y1={padTop}
               x2={inspected.x}
               y2={baselineY}
-              stroke="rgba(230, 226, 216, 0.28)"
+              stroke="rgba(240, 238, 233, 0.25)"
               strokeWidth="1"
-              strokeDasharray="2 3"
             />
-            <circle cx={inspected.x} cy={inspected.y} r="4" fill={INK} />
-          </g>
+            <circle cx={inspected.x} cy={inspected.y} r="4" fill="#F0EEE9" />
+          </>
         )}
 
-        {/* Latest point — tungsten amber pulse */}
         <circle
           cx={last.x}
           cy={last.y}
           r="9"
           fill="none"
-          stroke={TUNGSTEN}
-          strokeWidth="1.2"
+          stroke="#F59E0B"
+          strokeWidth="1.25"
           className="telemetry-pulse-ring"
         />
-        <circle cx={last.x} cy={last.y} r="3.2" fill={TUNGSTEN} />
+        <circle cx={last.x} cy={last.y} r="3.4" fill="#F59E0B" />
       </svg>
 
-      <div className="mt-2 flex items-center justify-between pl-9 font-mono text-[11px] text-[#6E737B]">
+      <div className="mt-2 flex items-center justify-between pl-9 font-mono text-[11px] text-[#6E7681]">
         <span>{formatDateShort(coords[0].date)}</span>
         {coords.length > 4 && (
           <span>{formatDateShort(coords[Math.floor(coords.length / 2)].date)}</span>
         )}
-        <span style={{ color: TUNGSTEN }}>
-          {formatDateShort(last.date)}
-        </span>
+        <span className="text-[#F59E0B]">{formatDateShort(last.date)}</span>
       </div>
     </div>
   );
@@ -348,6 +417,7 @@ function StripChart({
 
 export function LiveTelemetrySection() {
   const [data, setData] = useState<TelemetryData | null>(null);
+  const [hoveredLang, setHoveredLang] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -365,7 +435,7 @@ export function LiveTelemetrySection() {
         if (hasContent) setData(json);
       })
       .catch(() => {
-        // Hide the section cleanly when telemetry data is unavailable.
+        // Hide cleanly if telemetry data is unavailable.
       });
 
     return () => controller.abort();
@@ -385,315 +455,370 @@ export function LiveTelemetrySection() {
   const hasSystems = data.activeSystems.length > 0;
   const hasLanguages = data.languages.length > 0;
 
+  const latestActivityIso = data.transmissions[0]?.date ?? data.activeSystems[0]?.pushedAt ?? null;
+
   return (
     <section
       id="telemetry"
-      className="border-t border-[#E6E2D8]/10 bg-black py-24 sm:py-32"
+      className="border-t border-[#F0EEE9]/12 bg-black py-24 sm:py-32"
       aria-labelledby="telemetry-heading"
     >
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        {/* Open editorial header */}
-        <div className="flex flex-col gap-6 pb-10 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-xl">
+        {/* Header with live developer heartbeat monitor */}
+        <div className="mb-12 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div>
             <h2
               id="telemetry-heading"
-              className="text-3xl font-medium tracking-tight text-[#E6E2D8] sm:text-4xl"
+              className="text-3xl font-medium tracking-tight text-[#F0EEE9] sm:text-4xl"
             >
               Live Telemetry
             </h2>
-            <p className="mt-2.5 text-base text-[#8A8D91]">
+            <p className="mt-2.5 text-base text-[#8A94A3]">
               Signals from the workshop.
             </p>
           </div>
 
-          <div className="flex flex-col items-start gap-1 text-xs sm:items-end">
-            <a
-              href={`https://github.com/${encodeURIComponent(data.username)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group inline-flex items-center gap-1.5 text-sm font-medium text-[#E6E2D8] transition-colors hover:text-[#9BD18B]"
-            >
-              <span>github.com/{data.username}</span>
-              <ArrowUpRight
-                className="h-4 w-4 text-[#8A8D91] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#9BD18B]"
-                aria-hidden="true"
-              />
-            </a>
-            <p className="text-[#6E737B] tabular-nums">
-              Synced {formatSyncedClock(data.syncedAt)}
-            </p>
+          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-5">
+            <HeartbeatMonitor
+              lastActivityIso={latestActivityIso}
+              syncedAt={data.syncedAt}
+            />
+            <div className="text-xs leading-relaxed sm:text-right">
+              <a
+                href={`https://github.com/${encodeURIComponent(data.username)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-medium text-[#F0EEE9] transition-colors hover:text-[#4ADE80]"
+              >
+                @{data.username}
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+              <p className="font-mono text-[11px] text-[#6E7681]">
+                {formatSyncedClock(data.syncedAt)}
+              </p>
+            </div>
           </div>
         </div>
 
-        {/* Centerpiece strip-chart recorder (shown when GraphQL signal data is present) */}
+        {/* Signal line (appears automatically once GITHUB_TOKEN is configured in Vercel) */}
         {hasSignal && data.signal && (
-          <div className="mb-16 border-y border-[#E6E2D8]/12 py-8 sm:py-10">
+          <>
             <div className="hidden sm:block">
-              <StripChart
+              <SignalStripChart
                 points={yearPoints}
                 total={data.signal.totalContributions}
-                windowLabel="past 12 months"
-                gradientId="dsn-signal-year"
+                windowLabel="last 12 months"
+                gradientId="telemetry-ecg-year"
                 viewBoxWidth={960}
-                viewBoxHeight={190}
+                viewBoxHeight={175}
               />
             </div>
             <div className="sm:hidden">
-              <StripChart
+              <SignalStripChart
                 points={quarterPoints}
                 total={quarterTotal}
-                windowLabel="past 3 months"
-                gradientId="dsn-signal-quarter"
+                windowLabel="last 3 months"
+                gradientId="telemetry-ecg-quarter"
                 viewBoxWidth={350}
-                viewBoxHeight={160}
+                viewBoxHeight={150}
               />
             </div>
-          </div>
+          </>
         )}
 
-        {/* Asymmetric open ledger — zero boxed bento cards */}
-        <div className="grid gap-14 border-t border-[#E6E2D8]/12 pt-12 lg:grid-cols-12 lg:gap-16">
-          {/* Left: Flight recorder commit tape */}
+        {/* Main Row: Realistic Linux Terminal (left) + Top Repos Active Systems (right) */}
+        <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
+          {/* Left: Authentic Linux Terminal for Latest Transmissions */}
           {hasTransmissions && (
-            <div className={hasSystems || hasLanguages ? 'lg:col-span-7' : 'lg:col-span-12'}>
-              <div className="mb-8 flex items-baseline justify-between gap-4">
-                <h3 className="font-display text-lg font-medium text-[#E6E2D8]">
-                  Latest transmissions
-                </h3>
-                <span className="text-xs text-[#6E737B]">
-                  Recent public commits
-                </span>
+            <div
+              className={`overflow-hidden rounded-md border border-[#30363D] bg-[#0D1117] shadow-[0_24px_60px_rgba(0,0,0,0.65)] ${
+                hasSystems ? 'lg:col-span-7' : 'lg:col-span-12'
+              }`}
+            >
+              {/* Linux Terminal Titlebar */}
+              <div className="flex items-center justify-between border-b border-[#21262D] bg-[#161B22] px-3.5 py-2.5">
+                <div className="flex items-center gap-2 font-mono text-[11px] text-[#8B949E]">
+                  <span className="inline-block h-2 w-2 rounded-full bg-[#4ADE80]/80" aria-hidden="true" />
+                  <span className="truncate">
+                    ayush@workshop: ~/telemetry
+                  </span>
+                </div>
+
+                {/* Realistic Linux window controls */}
+                <div
+                  aria-hidden="true"
+                  className="flex items-center gap-3 text-[#6E7681]"
+                >
+                  <Minus className="h-3 w-3" />
+                  <Square className="h-2.5 w-2.5" />
+                  <X className="h-3 w-3" />
+                </div>
               </div>
 
-              <ol className="relative border-l border-[#E6E2D8]/14 pl-6 sm:pl-8">
-                {data.transmissions.map((commit, idx) => {
-                  const isLatest = idx === 0;
-                  const age = formatRelativeAge(commit.date, data.syncedAt);
-                  return (
-                    <li
-                      key={`${commit.repo}-${commit.sha}`}
-                      className="group relative pb-8 last:pb-0"
-                    >
-                      {/* Precision timeline node on the left rail */}
-                      <span
-                        aria-hidden="true"
-                        className="absolute -left-[29px] top-1.5 flex h-2.5 w-2.5 items-center justify-center rounded-full sm:-left-[37px]"
-                        style={{
-                          backgroundColor: isLatest ? TUNGSTEN : '#0C0E11',
-                          border: `1.5px solid ${isLatest ? TUNGSTEN : '#6E737B'}`,
-                        }}
-                      />
+              {/* Terminal Body */}
+              <div className="p-4 font-mono text-[12px] leading-relaxed sm:p-5 sm:text-[12.5px]">
+                {/* Shell Command */}
+                <p className="mb-4 break-words">
+                  <span className="font-semibold text-[#4ADE80]">
+                    ayush@workshop
+                  </span>
+                  <span className="text-[#8B949E]">:</span>
+                  <span className="font-semibold text-[#38BDF8]">
+                    ~/telemetry
+                  </span>
+                  <span className="text-[#8B949E]">$ </span>
+                  <span className="text-[#E6EDF3]">
+                    git log --all --no-merges -n {data.transmissions.length} --pretty=short
+                  </span>
+                </p>
 
-                      <a
-                        href={commit.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block rounded-sm focus-visible:outline-offset-4"
-                      >
-                        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                          <div className="flex items-baseline gap-2.5 text-xs">
-                            <span className="font-medium text-[#E6E2D8]">
-                              {commit.repo}
+                {/* Real Commit Output */}
+                <ul className="space-y-3.5">
+                  {data.transmissions.map((commit) => {
+                    const age = formatRelativeAge(commit.date, data.syncedAt);
+                    return (
+                      <li key={`${commit.repo}-${commit.sha}`}>
+                        <a
+                          href={commit.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="group block rounded px-2 py-1.5 -mx-2 transition-colors hover:bg-[#161B22]"
+                        >
+                          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                            <span className="text-[#FACC15]">
+                              {commit.sha}
                             </span>
-                            {commit.sha && (
-                              <span className="font-mono text-[11px] text-[#6E737B] transition-colors group-hover:text-[#9BD18B]">
-                                {commit.sha}
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-2 text-xs text-[#6E737B] tabular-nums">
-                            <time dateTime={commit.date}>
+                            <span className="text-[#38BDF8]">
+                              [{commit.repo}]
+                            </span>
+                            <span className="text-[#6E7681]">
                               {formatDateShort(commit.date)}
-                            </time>
-                            {age && <span className="text-[#555961]">({age})</span>}
+                              {age ? ` · ${age}` : ''}
+                            </span>
                             <ArrowUpRight
-                              className="h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-100"
-                              style={{ color: PHOSPHOR }}
+                              className="ml-auto h-3.5 w-3.5 text-[#6E7681] opacity-0 transition-opacity group-hover:text-[#4ADE80] group-hover:opacity-100"
                               aria-hidden="true"
                             />
                           </div>
-                        </div>
+                          <p className="mt-0.5 pl-0 text-[#E6EDF3] transition-colors group-hover:text-white sm:pl-2">
+                            {commit.message}
+                          </p>
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
 
-                        <p className="mt-1.5 max-w-[62ch] text-[15px] leading-relaxed text-[#C9C6BE] transition-colors group-hover:text-[#E6E2D8]">
-                          {commit.message}
-                        </p>
-                      </a>
-                    </li>
-                  );
-                })}
-              </ol>
+                {/* Live Prompt with Blinking Block Cursor */}
+                <p className="mt-5 flex items-center gap-1 border-t border-[#21262D] pt-3.5">
+                  <span className="font-semibold text-[#4ADE80]">
+                    ayush@workshop
+                  </span>
+                  <span className="text-[#8B949E]">:</span>
+                  <span className="font-semibold text-[#38BDF8]">
+                    ~/telemetry
+                  </span>
+                  <span className="text-[#8B949E]">$</span>
+                  <span
+                    aria-hidden="true"
+                    className="telemetry-cursor ml-1 inline-block h-4 w-2 bg-[#4ADE80]"
+                  />
+                </p>
+              </div>
             </div>
           )}
 
-          {/* Right: Active systems + Machined vernier language spectrum */}
-          {(hasSystems || hasLanguages) && (
-            <div
-              className={`space-y-14 ${
-                hasTransmissions ? 'lg:col-span-5' : 'lg:col-span-12'
-              }`}
-            >
-              {hasSystems && (
-                <div>
-                  <div className="mb-6 flex items-baseline justify-between gap-4">
-                    <h3 className="font-display text-lg font-medium text-[#E6E2D8]">
-                      Active systems
-                    </h3>
-                    <span className="text-xs text-[#6E737B]">
-                      Featured public repos
-                    </span>
-                  </div>
+          {/* Right: Active Systems — Top Repos */}
+          {hasSystems && (
+            <div className={hasTransmissions ? 'lg:col-span-5' : 'lg:col-span-12'}>
+              <div className="mb-4 flex items-baseline justify-between">
+                <h3 className="font-display text-lg font-medium text-[#F0EEE9]">
+                  Active systems
+                </h3>
+                <span className="text-xs text-[#6E7681]">Top repos</span>
+              </div>
 
-                  <ul className="divide-y divide-[#E6E2D8]/10 border-y border-[#E6E2D8]/10">
-                    {data.activeSystems.map((repo) => {
-                      const pushedAge = formatRelativeAge(
-                        repo.pushedAt,
-                        data.syncedAt,
-                      );
-                      return (
-                        <li key={repo.name} className="py-5">
-                          <div className="flex items-baseline justify-between gap-4">
+              <div className="space-y-3">
+                {data.activeSystems.map((repo, idx) => {
+                  const accent = repo.language
+                    ? getLanguageColor(repo.language, idx)
+                    : '#38BDF8';
+                  const age = formatRelativeAge(repo.pushedAt, data.syncedAt);
+
+                  return (
+                    <article
+                      key={repo.name}
+                      className="group relative border border-[#F0EEE9]/10 bg-[#0A0C0F] p-4 transition-colors hover:border-[#F0EEE9]/25 sm:p-5"
+                      style={{ borderLeftWidth: '3px', borderLeftColor: accent }}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <a
+                          href={repo.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-w-0 items-center gap-1.5 font-display text-base font-medium text-[#F0EEE9] transition-colors group-hover:text-white"
+                        >
+                          <span className="truncate">{repo.name}</span>
+                          <ArrowUpRight
+                            className="h-3.5 w-3.5 shrink-0 text-[#6E7681] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                            style={{ color: accent }}
+                            aria-hidden="true"
+                          />
+                        </a>
+
+                        <div className="flex shrink-0 items-center gap-3 text-xs tabular-nums">
+                          {repo.stars > 0 && (
+                            <span className="inline-flex items-center gap-1 text-[#FFD43B]">
+                              <Star className="h-3 w-3" aria-hidden="true" />
+                              {repo.stars}
+                            </span>
+                          )}
+                          {repo.homepage && (
                             <a
-                              href={repo.url}
+                              href={repo.homepage}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="group inline-flex min-w-0 items-center gap-1.5 font-display text-base font-medium text-[#E6E2D8] transition-colors hover:text-[#9BD18B]"
+                              className="inline-flex items-center gap-1.5 rounded-sm border border-[#4ADE80]/30 bg-[#4ADE80]/10 px-2 py-0.5 text-[11px] font-medium text-[#4ADE80] transition-colors hover:bg-[#4ADE80]/20"
+                              title={getHostname(repo.homepage)}
                             >
-                              <span className="truncate">{repo.name}</span>
-                              <ArrowUpRight
-                                className="h-3.5 w-3.5 shrink-0 text-[#6E737B] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#9BD18B]"
+                              <span
                                 aria-hidden="true"
+                                className="h-1.5 w-1.5 rounded-full bg-[#4ADE80]"
                               />
+                              Live
                             </a>
-
-                            <div className="flex shrink-0 items-center gap-3 text-xs tabular-nums">
-                              {repo.stars > 0 && (
-                                <span
-                                  className="inline-flex items-center gap-1"
-                                  style={{ color: TUNGSTEN }}
-                                >
-                                  <Star className="h-3 w-3" aria-hidden="true" />
-                                  {repo.stars}
-                                </span>
-                              )}
-                              {repo.homepage && (
-                                <a
-                                  href={repo.homepage}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1.5 text-[#9BD18B] transition-opacity hover:opacity-80"
-                                  title={getHostname(repo.homepage)}
-                                >
-                                  <span
-                                    aria-hidden="true"
-                                    className="h-1.5 w-1.5 rounded-full"
-                                    style={{ backgroundColor: PHOSPHOR }}
-                                  />
-                                  Live
-                                </a>
-                              )}
-                            </div>
-                          </div>
-
-                          {repo.description && (
-                            <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[#8A8D91]">
-                              {repo.description}
-                            </p>
                           )}
+                        </div>
+                      </div>
 
-                          <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#6E737B] tabular-nums">
-                            {repo.language && <span>{repo.language}</span>}
-                            {pushedAge && <span>Updated {pushedAge}</span>}
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              )}
+                      {repo.description && (
+                        <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#9CA3AF]">
+                          {repo.description}
+                        </p>
+                      )}
 
-              {hasLanguages && (
-                <div>
-                  <div className="mb-5 flex items-baseline justify-between gap-4">
-                    <h3 className="font-display text-lg font-medium text-[#E6E2D8]">
-                      Language mix
-                    </h3>
-                    {totalBytes > 0 && (
-                      <span className="font-mono text-xs text-[#6E737B] tabular-nums">
-                        {formatBytes(totalBytes)} indexed
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Machined vernier spectrum bar */}
-                  <div
-                    className="flex h-3 w-full gap-px bg-black"
-                    role="img"
-                    aria-label={`Code distribution: ${data.languages
-                      .map((l) => `${l.name} ${l.percent}%`)
-                      .join(', ')}`}
-                  >
-                    {data.languages.map((lang, idx) => (
-                      <span
-                        key={lang.name}
-                        style={{
-                          width: `${lang.percent}%`,
-                          backgroundColor:
-                            LANGUAGE_SWATCHES[idx % LANGUAGE_SWATCHES.length],
-                        }}
-                        className="h-full"
-                        title={`${lang.name}: ${lang.percent}% (${formatBytes(lang.bytes)})`}
-                      />
-                    ))}
-                  </div>
-
-                  {/* Precision scale ticks */}
-                  <div
-                    aria-hidden="true"
-                    className="mt-1.5 flex items-center justify-between border-t border-[#E6E2D8]/16 pt-1 font-mono text-[10px] text-[#555961] tabular-nums"
-                  >
-                    <span>0</span>
-                    <span>25</span>
-                    <span>50</span>
-                    <span>75</span>
-                    <span>100%</span>
-                  </div>
-
-                  {/* Clean tabular legend with real byte weights */}
-                  <ul className="mt-5 space-y-2.5 text-sm">
-                    {data.languages.map((lang, idx) => (
-                      <li
-                        key={lang.name}
-                        className="flex items-baseline justify-between gap-4"
-                      >
-                        <span className="inline-flex min-w-0 items-center gap-2.5 text-[#C9C6BE]">
+                      <div className="mt-3 flex items-center justify-between gap-2 text-[11px] tabular-nums">
+                        <span className="inline-flex items-center gap-2 text-[#C9D1D9]">
                           <span
                             aria-hidden="true"
-                            className="h-2.5 w-2.5 shrink-0"
-                            style={{
-                              backgroundColor:
-                                LANGUAGE_SWATCHES[idx % LANGUAGE_SWATCHES.length],
-                            }}
+                            className="h-2 w-2 rounded-full"
+                            style={{ backgroundColor: accent }}
                           />
-                          <span className="truncate">{lang.name}</span>
+                          {repo.language ?? 'Code'}
                         </span>
-
-                        <span className="flex shrink-0 items-baseline gap-4 font-mono text-xs tabular-nums">
-                          <span className="text-[#555961]">
-                            {formatBytes(lang.bytes)}
+                        {age && (
+                          <span className="font-mono text-[#6E7681]">
+                            pushed {age}
                           </span>
-                          <span className="w-11 text-right text-[#E6E2D8]">
-                            {lang.percent}%
-                          </span>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>
+
+        {/* Bottom Full-Width Row: Bright & Vibrant Language Mix Chart */}
+        {hasLanguages && (
+          <div className="mt-10 border border-[#F0EEE9]/12 bg-[#0A0C0F] p-5 sm:p-7">
+            <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
+              <div>
+                <h3 className="font-display text-lg font-medium text-[#F0EEE9]">
+                  Language spectrum
+                </h3>
+                <p className="mt-0.5 text-xs text-[#8A94A3]">
+                  Byte share across active systems
+                </p>
+              </div>
+              {totalBytes > 0 && (
+                <span className="font-mono text-xs text-[#C9D1D9] tabular-nums">
+                  {formatBytes(totalBytes)} total
+                </span>
+              )}
+            </div>
+
+            {/* Vibrant interactive segmented bar */}
+            <div
+              className="flex h-5 w-full gap-1 overflow-hidden rounded-sm bg-black p-0.5"
+              role="img"
+              aria-label={`Language breakdown: ${data.languages
+                .map((l) => `${l.name} ${l.percent}%`)
+                .join(', ')}`}
+            >
+              {data.languages.map((lang, idx) => {
+                const color = getLanguageColor(lang.name, idx);
+                const dimmed = hoveredLang !== null && hoveredLang !== lang.name;
+                return (
+                  <button
+                    key={lang.name}
+                    type="button"
+                    onMouseEnter={() => setHoveredLang(lang.name)}
+                    onMouseLeave={() => setHoveredLang(null)}
+                    onFocus={() => setHoveredLang(lang.name)}
+                    onBlur={() => setHoveredLang(null)}
+                    aria-label={`${lang.name}: ${lang.percent}% (${formatBytes(lang.bytes)})`}
+                    style={{
+                      width: `${Math.max(lang.percent, 1.2)}%`,
+                      backgroundColor: color,
+                      opacity: dimmed ? 0.28 : 1,
+                      boxShadow: hoveredLang === lang.name ? `0 0 18px ${color}88` : 'none',
+                    }}
+                    className="h-full cursor-pointer rounded-[2px] transition-all duration-200 focus-visible:outline-offset-2"
+                  />
+                );
+              })}
+            </div>
+
+            {/* Bright interactive legend cards */}
+            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              {data.languages.map((lang, idx) => {
+                const color = getLanguageColor(lang.name, idx);
+                const isActive = hoveredLang === lang.name;
+                const dimmed = hoveredLang !== null && !isActive;
+
+                return (
+                  <div
+                    key={lang.name}
+                    onMouseEnter={() => setHoveredLang(lang.name)}
+                    onMouseLeave={() => setHoveredLang(null)}
+                    style={{
+                      borderColor: isActive ? color : 'rgba(240, 238, 233, 0.1)',
+                      opacity: dimmed ? 0.45 : 1,
+                    }}
+                    className="cursor-default border bg-black/50 px-3 py-2.5 transition-all duration-200"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span
+                        aria-hidden="true"
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{
+                          backgroundColor: color,
+                          boxShadow: `0 0 10px ${color}66`,
+                        }}
+                      />
+                      <span className="truncate text-xs font-medium text-[#F0EEE9]">
+                        {lang.name}
+                      </span>
+                    </div>
+                    <div className="mt-2 flex items-baseline justify-between gap-2 font-mono tabular-nums">
+                      <span
+                        className="text-base font-semibold"
+                        style={{ color }}
+                      >
+                        {lang.percent}%
+                      </span>
+                      <span className="text-[11px] text-[#6E7681]">
+                        {formatBytes(lang.bytes)}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );
