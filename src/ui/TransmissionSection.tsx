@@ -39,25 +39,25 @@ const ZERO_G_SLOTS: Record<
   { posClass: string; driftClass: string; duration: string; delay: string }
 > = {
   github: {
-    posClass: 'top-[14%] left-[18%]',
+    posClass: 'top-[6%] left-[12%] lg:left-[24%]',
     driftClass: 'zero-g-a',
     duration: '8.4s',
     delay: '0s',
   },
   linkedin: {
-    posClass: 'top-[22%] right-[16%]',
+    posClass: 'top-[18%] right-[6%] lg:right-[2%]',
     driftClass: 'zero-g-b',
     duration: '9.8s',
     delay: '-2.2s',
   },
   instagram: {
-    posClass: 'bottom-[20%] left-[26%]',
+    posClass: 'bottom-[14%] left-[22%] lg:left-[38%]',
     driftClass: 'zero-g-c',
     duration: '10.6s',
     delay: '-4.1s',
   },
   telegram: {
-    posClass: 'bottom-[14%] right-[22%]',
+    posClass: 'bottom-[24%] right-[12%] lg:right-[8%]',
     driftClass: 'zero-g-d',
     duration: '9.1s',
     delay: '-1.5s',
@@ -184,7 +184,7 @@ export function TransmissionSection() {
         {/* Quiet human editorial two-column layout */}
         <div className="mt-16 grid gap-16 lg:grid-cols-12 lg:items-center lg:gap-12">
           {/* Left column: understated, human, underline-only email form (no boxy HUD clutter) */}
-          <div className="lg:col-span-6">
+          <div className="lg:col-span-5">
             <h3 className="font-display text-xl font-medium tracking-tight text-[#F0EEE9] sm:text-2xl">
               Write directly
             </h3>
@@ -351,11 +351,11 @@ export function TransmissionSection() {
             )}
           </div>
 
-          {/* Right column: zero-gravity floating Lucide icons for GitHub, LinkedIn, Instagram & Telegram */}
-          <div className="lg:col-span-6">
+          {/* Right column: zero-gravity floating Lucide icons filling the right side of the section */}
+          <div className="lg:col-span-7 lg:pl-8">
             <nav
               aria-label="Social profiles"
-              className="relative mx-auto h-[260px] w-full max-w-md sm:h-[300px]"
+              className="relative h-[260px] w-full sm:h-[320px] lg:h-[340px]"
             >
               {TRANSMISSION_PROFILES.map((profile) => {
                 const slot = ZERO_G_SLOTS[profile.id];
