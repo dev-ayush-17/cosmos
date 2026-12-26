@@ -28,5 +28,13 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Local docs, agent tooling, build cache & temp installers
+docs/
+.agents/
+AGENTS.md
+skills-lock.json
+*.tsbuildinfo
+*.deb
 docs
 .agents
