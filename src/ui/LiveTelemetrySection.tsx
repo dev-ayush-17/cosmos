@@ -194,7 +194,7 @@ function HeartbeatMonitor({
     : null;
 
   return (
-    <div className="flex items-center gap-4 border border-[#34D399]/25 bg-[#060A10]/65 px-4 py-2.5 shadow-[0_0_24px_rgba(52,211,153,0.08)] backdrop-blur-md">
+    <div className="telemetry-glass flex items-center gap-4 rounded-xl px-4 py-2.5">
       <div className="flex items-center gap-2.5">
         <span className="relative flex h-2 w-2 shrink-0">
           <span
@@ -313,7 +313,7 @@ function SignalStripChart({
   const last = coords[coords.length - 1];
 
   return (
-    <div className="mb-8 border border-[#F0EEE9]/12 bg-[#06090F]/65 p-5 backdrop-blur-md sm:p-7">
+    <div className="telemetry-glass mb-8 rounded-2xl p-5 sm:p-7">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-4">
         <div className="flex items-baseline gap-3">
           <span className="font-display text-2xl font-medium text-[#E6E4DF] tabular-nums sm:text-3xl">
@@ -704,7 +704,7 @@ export function LiveTelemetrySection() {
           {/* Left: Authentic Linux Terminal */}
           {hasTransmissions && (
             <div
-              className={`flex flex-col overflow-hidden rounded-md border border-[#30363D]/80 bg-[#070B12]/72 shadow-[0_20px_60px_rgba(0,0,0,0.45)] backdrop-blur-md ${
+              className={`telemetry-glass-terminal flex flex-col overflow-hidden rounded-2xl ${
                 hasSystems ? 'lg:col-span-7' : 'lg:col-span-12'
               }`}
             >
@@ -797,7 +797,7 @@ export function LiveTelemetrySection() {
           {/* Right: Active Systems — Realistic Repository Manifest */}
           {hasSystems && (
             <div
-              className={`flex flex-col border border-[#F0EEE9]/12 bg-[#070B12]/68 shadow-[0_20px_60px_rgba(0,0,0,0.38)] backdrop-blur-md ${
+              className={`telemetry-glass flex flex-col overflow-hidden rounded-2xl ${
                 hasTransmissions ? 'lg:col-span-5' : 'lg:col-span-12'
               }`}
             >
@@ -927,7 +927,7 @@ export function LiveTelemetrySection() {
 
         {/* Bottom Row: Overall Language Composition (Radial Ring + Ranked Precision Table) */}
         {hasLanguages && (
-          <div className="mt-6 border border-[#F0EEE9]/12 bg-[#070B12]/68 p-5 shadow-[0_20px_60px_rgba(0,0,0,0.38)] backdrop-blur-md sm:p-8">
+          <div className="telemetry-glass mt-6 rounded-2xl p-5 sm:p-8">
             <div className="mb-8 flex flex-wrap items-baseline justify-between gap-3 border-b border-[#F0EEE9]/8 pb-4">
               <div>
                 <h3 className="font-display text-base font-medium text-[#E6E4DF]">
