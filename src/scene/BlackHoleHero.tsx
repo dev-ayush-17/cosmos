@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
   BLACK_HOLE_FRAGMENT_SHADER,
   BLACK_HOLE_VERTEX_SHADER,
 } from './shaders/blackHole';
+import { getBlackHoleCenterOffset, InfallingStars } from './InfallingStars';
 import { SceneErrorBoundary } from './SceneErrorBoundary';
 
 function getInitialReducedMotion(): boolean {
@@ -17,12 +18,17 @@ function getInitialReducedMotion(): boolean {
 interface BlackHolePlaneProps {
   reducedMotion: boolean;
   pointerTargetRef: React.MutableRefObject<{ x: number; y: number }>;
+  pointerCurrentRef: React.MutableRefObject<{ x: number; y: number }>;
+  scrollRef: React.MutableRefObject<number>;
 }
 
-function BlackHolePlane({ reducedMotion, pointerTargetRef }: BlackHolePlaneProps) {
+function BlackHolePlane({
+  reducedMotion,
+  pointerTargetRef,
+  pointerCurrentRef,
+  scrollRef,
+}: BlackHolePlaneProps) {
   const { size, gl, viewport, invalidate } = useThree();
-  const scrollRef = useRef(0);
-  const pointerCurrentRef = useRef({ x: 0, y: 0 });
 
   const geometry = useMemo(() => new THREE.PlaneGeometry(2, 2), []);
 
@@ -46,7 +52,6 @@ function BlackHolePlane({ reducedMotion, pointerTargetRef }: BlackHolePlaneProps
     [],
   );
 
-  // Sync reduced motion uniform without recreating material
   useEffect(() => {
     material.uniforms.uReducedMotion.value = reducedMotion ? 1 : 0;
     if (reducedMotion) {
@@ -57,7 +62,6 @@ function BlackHolePlane({ reducedMotion, pointerTargetRef }: BlackHolePlaneProps
     }
   }, [invalidate, material, reducedMotion]);
 
-  // Dispose GPU resources on unmount
   useEffect(() => {
     return () => {
       geometry.dispose();
@@ -65,7 +69,6 @@ function BlackHolePlane({ reducedMotion, pointerTargetRef }: BlackHolePlaneProps
     };
   }, [geometry, material]);
 
-  // Track scroll progress (refreshing on resize too) without React state churn
   useEffect(() => {
     const onScrollOrResize = () => {
       const maxScroll = Math.max(window.innerHeight, 1);
@@ -84,16 +87,13 @@ function BlackHolePlane({ reducedMotion, pointerTargetRef }: BlackHolePlaneProps
     };
   }, [invalidate, material, reducedMotion]);
 
-  // Sync resolution (including DPR monitor changes) and responsive horizontal offset
   useEffect(() => {
     const dpr = gl.getPixelRatio();
     material.uniforms.uResolution.value.set(size.width * dpr, size.height * dpr);
-    material.uniforms.uCenterOffset.value =
-      size.width >= 1280 ? 0.17 : size.width >= 1024 ? 0.15 : size.width >= 640 ? 0.08 : 0.0;
+    material.uniforms.uCenterOffset.value = getBlackHoleCenterOffset(size.width);
     invalidate();
   }, [gl, invalidate, material, size.height, size.width, viewport.dpr]);
 
-  // Zero allocations inside useFrame
   useFrame((state, delta) => {
     const clampedDelta = Math.min(delta, 0.05);
     const lerp = 1 - Math.exp(-clampedDelta * 3.2);
@@ -112,7 +112,43 @@ function BlackHolePlane({ reducedMotion, pointerTargetRef }: BlackHolePlaneProps
     }
   });
 
-  return <mesh geometry={geometry} material={material} frustumCulled={false} />;
+  return <mesh geometry={geometry} material={material} frustumCulled={false} renderOrder={0} />;
+}
+
+/**
+ * Whisper-quiet curved SVG caption bending along the event horizon rim —
+ * shows words literally wrapped by gravity while keeping text sharp in DOM.
+ */
+function GravitationalTextArc() {
+  const pathId = useId();
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 hidden overflow-hidden lg:block"
+    >
+      <svg
+        viewBox="0 0 420 420"
+        className="absolute top-1/2 left-[65%] h-[54svh] w-[54svh] -translate-x-1/2 -translate-y-1/2 animate-[spin_95s_linear_infinite] opacity-25 motion-reduce:animate-none xl:left-[68%]"
+      >
+        <defs>
+          <path
+            id={pathId}
+            d="M 210, 210 m -176, 0 a 176,176 0 1,1 352,0 a 176,176 0 1,1 -352,0"
+          />
+        </defs>
+        <text
+          fill="#F0EEE9"
+          fontSize="10"
+          fontFamily="Space Grotesk, Inter, sans-serif"
+          letterSpacing="3.2"
+        >
+          <textPath href={`#${pathId}`} startOffset="6%">
+            light bends where gravity refuses to let go
+          </textPath>
+        </text>
+      </svg>
+    </div>
+  );
 }
 
 function HorizonFallback() {
@@ -130,7 +166,8 @@ export default function BlackHoleHero() {
   const [reducedMotion, setReducedMotion] = useState(getInitialReducedMotion);
   const [contextLost, setContextLost] = useState(false);
   const pointerTargetRef = useRef({ x: 0, y: 0 });
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const pointerCurrentRef = useRef({ x: 0, y: 0 });
+  const scrollRef = useRef(0);
   const cleanupContextListenersRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -177,14 +214,12 @@ export default function BlackHoleHero() {
     return () => {
       cleanupContextListenersRef.current?.();
       cleanupContextListenersRef.current = null;
-      canvasRef.current = null;
     };
   }, []);
 
   const handleCreated = useCallback(({ gl }: { gl: THREE.WebGLRenderer }) => {
     cleanupContextListenersRef.current?.();
     const canvas = gl.domElement;
-    canvasRef.current = canvas;
 
     const onLost = (event: Event) => {
       event.preventDefault();
@@ -226,18 +261,26 @@ export default function BlackHoleHero() {
             <BlackHolePlane
               reducedMotion={reducedMotion}
               pointerTargetRef={pointerTargetRef}
+              pointerCurrentRef={pointerCurrentRef}
+              scrollRef={scrollRef}
+            />
+            <InfallingStars
+              reducedMotion={reducedMotion}
+              pointerCurrentRef={pointerCurrentRef}
+              scrollRef={scrollRef}
             />
           </Canvas>
         </div>
 
+        {!contextLost && <GravitationalTextArc />}
         {contextLost && <HorizonFallback />}
 
         {/* Subtle bottom dissolve so WebGL horizon merges seamlessly into #000000 */}
         <div
-          className="absolute inset-x-0 bottom-0 h-32"
+          className="absolute inset-x-0 bottom-0 h-36"
           style={{
             background:
-              'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.82) 72%, #000000 100%)',
+              'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.84) 72%, #000000 100%)',
           }}
         />
       </div>
