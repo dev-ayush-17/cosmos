@@ -322,32 +322,35 @@
   0% {
     transform: translateY(0px);
   }
-  12% {
-    transform: translateY(-2px);
+  10% {
+    transform: translateY(-1.5px);
   }
-  24% {
-    transform: translateY(-10px);
+  22% {
+    transform: translateY(-12px);
   }
-  45% {
-    transform: translateY(-56px);
+  42% {
+    transform: translateY(-62px);
+  }
+  68% {
+    transform: translateY(-185px);
   }
   100% {
-    transform: translateY(-340px);
+    transform: translateY(-430px);
   }
 }
 
 .mc-rocket-launch {
-  animation: mc-rocket-liftoff 2600ms cubic-bezier(0.45, 0.02, 0.9, 0.55) forwards;
+  animation: mc-rocket-liftoff 3100ms cubic-bezier(0.55, 0.03, 0.88, 0.45) forwards;
 }
 
 @keyframes mc-plume-flicker {
   0%,
   100% {
-    transform: scaleY(0.92);
-    opacity: 0.92;
+    transform: scaleY(0.94) scaleX(0.96);
+    opacity: 0.94;
   }
   50% {
-    transform: scaleY(1.12);
+    transform: scaleY(1.1) scaleX(1.04);
     opacity: 1;
   }
 }
@@ -355,16 +358,19 @@
 .mc-plume {
   transform-origin: center top;
   transform-box: fill-box;
-  animation: mc-plume-flicker 110ms ease-in-out infinite;
+  animation: mc-plume-flicker 95ms ease-in-out infinite;
 }
 
 @keyframes mc-smoke-expand {
   0% {
-    transform: translateX(0) scale(0.4);
-    opacity: 0.55;
+    transform: translate3d(0, 0, 0) scale(0.35);
+    opacity: 0.62;
+  }
+  55% {
+    opacity: 0.34;
   }
   100% {
-    transform: translateX(var(--smoke-dx, 26px)) scale(1.65);
+    transform: translate3d(var(--smoke-dx, 42px), var(--smoke-dy, -8px), 0) scale(1.9);
     opacity: 0;
   }
 }
@@ -372,7 +378,27 @@
 .mc-smoke {
   transform-origin: center center;
   transform-box: fill-box;
-  animation: mc-smoke-expand 1600ms ease-out forwards;
+  animation: mc-smoke-expand 2200ms cubic-bezier(0.16, 0.65, 0.3, 1) forwards;
+}
+
+@keyframes mc-cryo-vent {
+  0% {
+    transform: translate3d(0, 0, 0) scaleX(0.7);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.42;
+  }
+  100% {
+    transform: translate3d(42px, 14px, 0) scaleX(1.65);
+    opacity: 0;
+  }
+}
+
+.mc-cryo-vent {
+  transform-origin: left center;
+  transform-box: fill-box;
+  animation: mc-cryo-vent 3400ms ease-out infinite;
 }
 
 @keyframes mc-alarm-pulse {
