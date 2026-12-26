@@ -190,12 +190,14 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
     float blueShift = smoothstep(0.20, 0.92, cosTheta) * (1.0 - smoothstep(0.0, 0.36, rNorm));
     col = mix(col, coolEdge * 1.28, blueShift * 0.32);
 
-    // Smoothly blend outer disk edge and let the lower arch naturally soften/tuck with cursor pitch
+    // Dense, optically rich mid-disk plasma so you CANNOT see through the bright rings
+    // to the dark void or hanging lower arch legs behind it.
     float iscoRing = exp(-rNorm * 10.5) * 2.15;
-    float orderBoost = crossingCount == 0 ? 1.05 : (crossingCount == 1 ? 1.02 * lowerScale : 0.78 * lowerScale);
+    float orderBoost = crossingCount == 0 ? 1.06 : (crossingCount == 1 ? 1.04 * lowerScale : 0.78 * lowerScale);
 
-    // Rich continuous plasma ribbon opacity (seamless transitions at every crossing)
-    float alpha = clamp(profile * mix(0.42, 0.88, filaments) * 0.78 * (crossingCount == 0 ? 1.0 : lowerScale), 0.0, 0.78);
+    float coreOpacity = smoothstep(0.0, 0.10, rNorm) * (1.0 - smoothstep(0.52, 1.0, rNorm));
+    float baseAlpha = clamp(profile * mix(0.62, 1.0, filaments) * 1.18 + coreOpacity * 0.42, 0.0, 0.985);
+    float alpha = crossingCount == 0 ? baseAlpha : baseAlpha * lowerScale;
     vec3 emission = col * profile * filaments * doppler * (1.0 + iscoRing) * orderBoost * 1.62;
 
     return vec4(emission, alpha);
@@ -295,15 +297,15 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
       if (((prevY > 0.0 && pos.y <= 0.0) || (prevY < 0.0 && pos.y >= 0.0)) && abs(prevY - pos.y) > 1e-6 && crossings < 3) {
         float tHit = clamp(prevY / (prevY - pos.y), 0.0, 1.0);
         vec3 hit = mix(prevPos, pos, tHit);
-        // Smoothly tuck & soften the lower gravitationally lensed arch as cursor tilts higher
-        float isLowerRay = 1.0 - smoothstep(-0.06, 0.02, uv.y);
-        float lowerScale = mix(1.0, 1.0 - smoothstep(0.14, 0.56, pitch), isLowerRay);
+        // Smoothly vanish the lower arch as cursor tilts upward (eliminates hanging cylinder legs!)
+        float isLowerRay = 1.0 - smoothstep(-0.04, 0.03, uv.y);
+        float lowerScale = mix(1.0, 1.0 - smoothstep(0.10, 0.28, pitch), isLowerRay);
         vec4 disk = sampleDiskPlane(hit, dir, crossings, time, lowerScale);
         if (disk.a > 0.001) {
           accum += disk.rgb * transmittance;
           transmittance *= (1.0 - disk.a);
           crossings++;
-          if (transmittance < 0.04) break;
+          if (transmittance < 0.02) break;
         }
       }
     }
@@ -318,18 +320,20 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
       accum += starfield(dir, deflection, time) * transmittance;
     }
 
-    // Blazing unbroken relativistic double photon ring wrapping the ENTIRE sphere!
+    // Blazing unbroken relativistic double photon ring wrapping the sphere
+    // (respects lower arch fade & dense front disk transmittance so zero ghost legs leak!)
     float photonDist1 = abs(minR - RS * 1.50);
     float photonDist2 = abs(minR - RS * 1.62);
     float ring1 = exp(-photonDist1 * 30.0) * smoothstep(RS * 1.02, RS * 1.15, minR);
     float ring2 = exp(-photonDist2 * 14.0) * smoothstep(RS * 1.05, RS * 1.24, minR) * 0.48;
     vec3 ringColor = vec3(1.14, 1.04, 0.92);
-    float ringMask = hitHorizon ? 0.0 : (0.58 + 0.42 * transmittance);
+    float lowerRingFade = mix(1.0, 1.0 - smoothstep(0.12, 0.30, pitch), 1.0 - smoothstep(-0.06, 0.02, uv.y));
+    float ringMask = hitHorizon ? 0.0 : transmittance * lowerRingFade;
     accum += ringColor * (ring1 * 1.68 + ring2) * ringMask;
 
-    // Warm golden optical bloom / gravitational corona wrapping the entire object
+    // Warm golden optical bloom / gravitational corona wrapping cleanly around the sphere
     float corona = exp(-max(minR - RS * 1.50, 0.0) * 1.55) * 0.22;
-    accum += vec3(0.96, 0.74, 0.46) * corona * (hitHorizon ? 0.0 : (0.52 + 0.48 * transmittance));
+    accum += vec3(0.96, 0.74, 0.46) * corona * (hitHorizon ? 0.0 : transmittance * lowerRingFade);
 
     // Subtle lift + ACES filmic tonemap (vivid luminous plasma rings, crisp #000000 shadow)
     accum = max(accum * 1.28, 0.0);
