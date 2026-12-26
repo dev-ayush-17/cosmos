@@ -229,6 +229,35 @@
   animation: transmission-drift 5.6s ease-in-out infinite;
 }
 
+@keyframes zero-g-a {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  33% { transform: translate3d(9px, -13px, 0) rotate(5deg); }
+  66% { transform: translate3d(-7px, -4px, 0) rotate(-4deg); }
+}
+
+@keyframes zero-g-b {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  35% { transform: translate3d(-11px, 10px, 0) rotate(-6deg); }
+  70% { transform: translate3d(6px, -11px, 0) rotate(4deg); }
+}
+
+@keyframes zero-g-c {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  40% { transform: translate3d(12px, 8px, 0) rotate(6deg); }
+  75% { transform: translate3d(-8px, -12px, 0) rotate(-5deg); }
+}
+
+@keyframes zero-g-d {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  30% { transform: translate3d(-9px, -10px, 0) rotate(-4deg); }
+  65% { transform: translate3d(10px, 9px, 0) rotate(5deg); }
+}
+
+.zero-g-a { animation: zero-g-a 8.4s ease-in-out infinite; }
+.zero-g-b { animation: zero-g-b 9.8s ease-in-out infinite; }
+.zero-g-c { animation: zero-g-c 10.6s ease-in-out infinite; }
+.zero-g-d { animation: zero-g-d 9.1s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -237,7 +266,11 @@
   .skill-scatter-card,
   .skill-bubble,
   .astral-ring-spin,
-  .transmission-drift {
+  .transmission-drift,
+  .zero-g-a,
+  .zero-g-b,
+  .zero-g-c,
+  .zero-g-d {
     animation: none;
     opacity: 1;
     transform: none;

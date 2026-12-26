@@ -269,17 +269,30 @@ export function TransmissionParticles({
 
     void setup();
 
+    const scatterParticles = () => {
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        p.x = Math.random() * width;
+        p.y = Math.random() * height;
+        p.vx = (Math.random() - 0.5) * 2.4;
+        p.vy = (Math.random() - 0.5) * 2.4;
+      }
+    };
+
     const io = new IntersectionObserver(
       ([entry]) => {
         isVisible = entry.isIntersecting;
         if (entry.isIntersecting) {
+          // Always re-scatter briefly and re-form SAY HELLO! on every entry
+          scatterParticles();
           assembled = true;
           startLoop();
         } else {
+          assembled = false;
           stopLoop();
         }
       },
-      { threshold: 0.15 },
+      { threshold: 0.12 },
     );
     io.observe(container);
 
