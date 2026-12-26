@@ -1,0 +1,25 @@
+name: Refresh Live Telemetry
+
+on:
+  # Monthly refresh (1st of every month at 06:00 UTC)
+  schedule:
+    - cron: '0 6 1 * *'
+  # Allows manual trigger from the Actions tab to test
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  trigger-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Vercel deploy hook
+        env:
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$VERCEL_DEPLOY_HOOK_URL" ]; then
+            echo "::error::VERCEL_DEPLOY_HOOK_URL secret is not configured."
+            exit 1
+          fi
+          curl --fail --silent --show-error -X POST "$VERCEL_DEPLOY_HOOK_URL" > /dev/null
+          echo "Triggered Vercel deploy hook for monthly telemetry refresh."

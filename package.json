@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "telemetry": "node scripts/fetch-telemetry.mjs",
+    "prebuild": "node scripts/fetch-telemetry.mjs",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview"

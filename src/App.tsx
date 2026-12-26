@@ -7,6 +7,7 @@ import {
 import { HudHeader } from './ui/HudHeader';
 import { FlightLogSection } from './ui/FlightLogSection';
 import { HowIWorkSection } from './ui/HowIWorkSection';
+import { LiveTelemetrySection } from './ui/LiveTelemetrySection';
 import { NebulaQuickList } from './ui/NebulaQuickList';
 import { NebulaStage } from './ui/NebulaStage';
 import { ScanReport } from './ui/ScanReport';
@@ -231,6 +232,9 @@ export default function App() {
 
           {/* Flight Log — helical trajectory with Quinjet-style spacecraft and unique worlds */}
           <FlightLogSection quickView={quickView} />
+
+          {/* Live Telemetry — GitHub activity fetched at build time */}
+          <LiveTelemetrySection />
 
           {/* Transmission — interactive particle message, glass profile bubbles & Web3Forms contact */}
           <TransmissionSection />

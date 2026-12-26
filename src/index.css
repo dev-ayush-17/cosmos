@@ -430,6 +430,24 @@
   animation: mc-log-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes telemetry-pulse {
+  0%,
+  100% {
+    transform: scale(0.75);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 0.15;
+  }
+}
+
+.telemetry-pulse-ring {
+  transform-origin: center center;
+  transform-box: fill-box;
+  animation: telemetry-pulse 2.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -450,7 +468,8 @@
   .mc-plume,
   .mc-smoke,
   .mc-alarm-glow,
-  .mc-log-line {
+  .mc-log-line,
+  .telemetry-pulse-ring {
     animation: none;
     opacity: 1;
     transform: none;

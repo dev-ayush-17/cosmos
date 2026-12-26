@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { href: '#skills', label: 'Skills' },
   { href: '#how-i-work', label: 'How I work' },
   { href: '#flight-log', label: 'Flight Log' },
+  { href: '#telemetry', label: 'Telemetry' },
   { href: '#contact', label: 'Contact' },
 ];
 
