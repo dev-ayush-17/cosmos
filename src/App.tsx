@@ -124,7 +124,7 @@ export default function App() {
             <div className="relative z-10 mx-auto w-full max-w-6xl px-5 py-20 sm:px-8 lg:py-28">
               <div className="max-w-xl">
                 <h1 className="text-4xl font-medium tracking-tight text-[#F0EEE9] sm:text-6xl lg:text-[4.25rem] lg:leading-[1.05]">
-                  Ayush. Charting calm systems through deep space.
+                  Charting calm systems through deep space.
                 </h1>
                 <p className="mt-6 max-w-[52ch] text-base leading-relaxed text-[#B5BAC4] sm:text-lg">
                   {PROFILE.intro}
@@ -240,10 +240,70 @@ export default function App() {
           <TransmissionSection />
         </main>
 
-        <footer className="border-t border-[#F0EEE9]/10 py-8">
-          <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 text-xs text-[#7C8494] sm:flex-row sm:items-center sm:justify-between sm:px-8">
-            <span>{PROFILE.name}</span>
-            <span>{PROFILE.location}</span>
+        <footer className="border-t border-[#F0EEE9]/10 bg-black py-12 sm:py-16">
+          <div className="mx-auto max-w-6xl px-5 sm:px-8">
+            <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-12">
+              <div className="lg:col-span-5">
+                <p className="font-display text-base font-medium text-[#F0EEE9]">
+                  Ayush{' '}
+                  <span className="font-sans text-xs font-normal text-[#8A94A3]">
+                    (built with <span aria-hidden="true">🔮</span> by lbyarinth)
+                  </span>
+                </p>
+                <p className="mt-3 max-w-sm text-xs leading-relaxed text-[#7C8494]">
+                  Student builder exploring AI systems, full-stack apps, and
+                  real-time WebGL worlds — learning by building, breaking, and
+                  fixing in public.
+                </p>
+              </div>
+
+              <div className="lg:col-span-4">
+                <p className="font-mono text-[11px] text-[#9CA3AF]">
+                  Navigation
+                </p>
+                <ul className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-xs text-[#7C8494]">
+                  <li><a href="#about" className="transition-colors hover:text-[#F0EEE9]">Genesis</a></li>
+                  <li><a href="#nebula" className="transition-colors hover:text-[#F0EEE9]">Nebula</a></li>
+                  <li><a href="#skills" className="transition-colors hover:text-[#F0EEE9]">Orrery</a></li>
+                  <li><a href="#how-i-work" className="transition-colors hover:text-[#F0EEE9]">Ignition</a></li>
+                  <li><a href="#flight-log" className="transition-colors hover:text-[#F0EEE9]">Flight Log</a></li>
+                  <li><a href="#telemetry" className="transition-colors hover:text-[#F0EEE9]">Telemetry</a></li>
+                  <li><a href="#contact" className="transition-colors hover:text-[#F0EEE9]">Transmission</a></li>
+                </ul>
+              </div>
+
+              <div className="lg:col-span-3">
+                <p className="font-mono text-[11px] text-[#9CA3AF]">
+                  Coordinates
+                </p>
+                <ul className="mt-3 space-y-2 text-xs text-[#7C8494]">
+                  <li>{PROFILE.location}</li>
+                  <li>
+                    <a
+                      href="https://github.com/dev-ayush-17"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="transition-colors hover:text-[#7DD3D8]"
+                    >
+                      github.com/dev-ayush-17
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="#top"
+                      className="transition-colors hover:text-[#F0EEE9]"
+                    >
+                      Back to top ↑
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="mt-10 flex flex-col gap-2 border-t border-[#F0EEE9]/8 pt-6 text-[11px] text-[#646B78] sm:flex-row sm:items-center sm:justify-between">
+              <span>© {new Date().getFullYear()} Ayush. Built with React, Three.js, and custom GLSL.</span>
+              <span className="font-mono">cosmos · main</span>
+            </div>
           </div>
         </footer>
       </div>

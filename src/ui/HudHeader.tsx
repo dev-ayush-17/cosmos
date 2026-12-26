@@ -18,31 +18,12 @@ export function HudHeader({ quickView, onToggleQuickView }: HudHeaderProps) {
     <header className="sticky top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-4">
       <div className="mx-auto max-w-6xl rounded-full border border-[#F0EEE9]/12 bg-[#06090F]/80 px-4 py-2.5 shadow-[0_12px_40px_rgba(0,0,0,0.65)] backdrop-blur-xl sm:px-6">
         <div className="flex items-center justify-between gap-4">
-          {/* Brand mark — orbital star emblem + Ayush */}
+          {/* Brand mark */}
           <a
             href="#top"
-            className="group inline-flex shrink-0 items-center gap-2.5 font-display text-sm font-medium tracking-tight text-[#F0EEE9] transition-colors hover:text-[#7DD3D8]"
+            className="shrink-0 font-display text-base font-semibold tracking-tight text-[#F0EEE9] transition-colors hover:text-[#7DD3D8] sm:text-lg"
           >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              className="h-5 w-5 text-[#7DD3D8] transition-transform duration-500 group-hover:rotate-45"
-            >
-              <ellipse
-                cx="12"
-                cy="12"
-                rx="9.5"
-                ry="3.6"
-                transform="rotate(-24 12 12)"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.2"
-                opacity="0.7"
-              />
-              <circle cx="12" cy="12" r="2.2" fill="#F0EEE9" />
-              <circle cx="19.5" cy="8.5" r="1.3" fill="#D4A574" />
-            </svg>
-            <span>Ayush</span>
+            Ayush
           </a>
 
           {/* Primary orbital nav */}
