@@ -340,10 +340,10 @@ export function FlightLogSection({ quickView }: FlightLogSectionProps) {
 
   const handleRailKeyDown = useCallback(
     (event: React.KeyboardEvent, index: number) => {
-      if (event.key === 'ArrowUp' || event.key === 'ArrowRight') {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
         event.preventDefault();
         handleSelectEntry(Math.min(total - 1, index + 1));
-      } else if (event.key === 'ArrowDown' || event.key === 'ArrowLeft') {
+      } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
         event.preventDefault();
         handleSelectEntry(Math.max(0, index - 1));
       } else if (event.key === 'Home') {
@@ -449,10 +449,10 @@ export function FlightLogSection({ quickView }: FlightLogSectionProps) {
           </div>
         </div>
 
-        {/* Desktop Left Side Rail — Year / Waypoint jump rail (bottom -> top chronologically) */}
+        {/* Desktop Left Side Rail — ordered top -> bottom (NIT Patna -> CIL-iMIN Hackathon -> Next) */}
         <nav
           aria-label="Flight log waypoints"
-          className="absolute top-1/2 left-5 z-20 hidden -translate-y-1/2 flex-col-reverse gap-3 lg:flex xl:left-10"
+          className="absolute top-1/2 left-5 z-20 hidden -translate-y-1/2 flex-col gap-3 lg:flex xl:left-10"
         >
           {entries.map((entry, idx) => {
             const meta = WAYPOINT_META[entry.type];
@@ -531,7 +531,7 @@ export function FlightLogSection({ quickView }: FlightLogSectionProps) {
           {/* Subtle scroll hint below card */}
           {!showNextDest && (
             <p className="mt-3.5 text-right font-mono text-[10px] tracking-[0.06em] text-[#7C8494]">
-              Scroll to fly up the trajectory · Arrow keys to jump
+              Scroll down to follow the trajectory · Arrow keys to jump
             </p>
           )}
         </div>
