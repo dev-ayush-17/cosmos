@@ -1,36 +1,36 @@
 import { useEffect, useRef } from 'react';
 
-interface FieldStar {
+interface Star3D {
   x: number;
   y: number;
-  r: number;
-  alpha: number;
+  z: number;
+  baseR: number;
   color: string;
-  twinkleAmp: number;
-  twinkleSpeed: number;
   twinklePhase: number;
-  hasHalo: boolean;
+  twinkleSpeed: number;
+  driftX: number;
+  driftY: number;
   hasSpikes: boolean;
 }
 
-interface DustPuff {
+interface ShootingStar {
   x: number;
   y: number;
-  rx: number;
-  ry: number;
-  angle: number;
-  color: string;
-  alpha: number;
+  vx: number;
+  vy: number;
+  len: number;
+  life: number;
+  maxLife: number;
 }
 
-/** Realistic blackbody stellar temperatures (O/B blue-white -> G warm white -> K amber -> M faint rose) */
 const STELLAR_PALETTE: Array<{ color: string; weight: number }> = [
-  { color: '#E8F0FF', weight: 0.34 }, // A/B blue-white
-  { color: '#FFFFFF', weight: 0.24 }, // F pure white
-  { color: '#FFF4E0', weight: 0.18 }, // G solar warm white
-  { color: '#BFD8FF', weight: 0.12 }, // O/B crisp ice blue
-  { color: '#FFD7A3', weight: 0.08 }, // K amber giant
-  { color: '#F2B8A2', weight: 0.04 }, // M faint rose-amber
+  { color: '#E8F2FF', weight: 0.32 },
+  { color: '#FFFFFF', weight: 0.24 },
+  { color: '#FFF3D6', weight: 0.16 },
+  { color: '#9DD6FF', weight: 0.13 },
+  { color: '#A7F3D0', weight: 0.06 },
+  { color: '#FFD29D', weight: 0.06 },
+  { color: '#E0C3FC', weight: 0.03 },
 ];
 
 function pickStarColor(): string {
@@ -44,9 +44,9 @@ function pickStarColor(): string {
 }
 
 /**
- * Deterministic-feeling astrophotography Milky Way backdrop.
- * Renders an angled galactic band with warm core glow, dark absorption rifts,
- * layered emission dust, and magnitude-distributed twinkling stars.
+ * Dense, constantly drifting 3D-parallax deep-space universe backdrop.
+ * Stars float continuously forward and laterally through layered depths
+ * behind luminous aurora-tinted nebula dust and occasional meteor streaks.
  */
 export function TelemetryBackdrop() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -65,141 +65,35 @@ export function TelemetryBackdrop() {
     let width = 0;
     let height = 0;
     let dpr = Math.min(window.devicePixelRatio || 1, 1.75);
-    let stars: FieldStar[] = [];
-    let staticBg: HTMLCanvasElement | null = null;
+    let stars: Star3D[] = [];
+    let shooter: ShootingStar | null = null;
+    let shooterTimer = 1800;
     let rafId = 0;
     let isVisible = true;
+    let lastTime = performance.now();
 
-    const buildStaticMilkyWay = () => {
-      const off = document.createElement('canvas');
-      off.width = Math.floor(width * dpr);
-      off.height = Math.floor(height * dpr);
-      const octx = off.getContext('2d');
-      if (!octx) return null;
-
-      octx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      // Deep space gradient base
-      const baseGrad = octx.createLinearGradient(0, 0, width, height);
-      baseGrad.addColorStop(0, '#010206');
-      baseGrad.addColorStop(0.5, '#03050C');
-      baseGrad.addColorStop(1, '#010104');
-      octx.fillStyle = baseGrad;
-      octx.fillRect(0, 0, width, height);
-
-      // Diagonal Milky Way dust clouds (soft elliptical puffs along band)
-      const puffs: DustPuff[] = [];
-      const bandSteps = 22;
-      for (let i = 0; i < bandSteps; i += 1) {
-        const t = i / (bandSteps - 1);
-        const cx = width * (0.05 + t * 0.92) + (Math.random() - 0.5) * width * 0.14;
-        const cy = height * (0.85 - t * 0.72) + (Math.random() - 0.5) * height * 0.22;
-        const isCore = Math.abs(t - 0.48) < 0.22;
-        puffs.push({
-          x: cx,
-          y: cy,
-          rx: (isCore ? 260 : 180) + Math.random() * 140,
-          ry: (isCore ? 120 : 80) + Math.random() * 70,
-          angle: -0.58 + (Math.random() - 0.5) * 0.25,
-          color: isCore
-            ? 'rgba(218, 178, 132, 1)'
-            : i % 3 === 0
-              ? 'rgba(130, 170, 225, 1)'
-              : i % 5 === 0
-                ? 'rgba(168, 118, 165, 1)'
-                : 'rgba(84, 128, 175, 1)',
-          alpha: isCore ? 0.085 : 0.055,
-        });
-      }
-
-      for (const puff of puffs) {
-        octx.save();
-        octx.translate(puff.x, puff.y);
-        octx.rotate(puff.angle);
-        octx.scale(1, puff.ry / puff.rx);
-        const grad = octx.createRadialGradient(0, 0, 0, 0, 0, puff.rx);
-        grad.addColorStop(0, puff.color.replace(', 1)', `, ${puff.alpha})`));
-        grad.addColorStop(0.55, puff.color.replace(', 1)', `, ${puff.alpha * 0.35})`));
-        grad.addColorStop(1, 'rgba(0,0,0,0)');
-        octx.fillStyle = grad;
-        octx.beginPath();
-        octx.arc(0, 0, puff.rx, 0, Math.PI * 2);
-        octx.fill();
-        octx.restore();
-      }
-
-      // Subtle cool outer-arm emerald/cyan ionization glow (ties into Live Telemetry accents)
-      const ionGlows = [
-        { x: width * 0.2, y: height * 0.24, r: Math.max(width, height) * 0.34, c: 'rgba(56, 189, 248, 0.08)' },
-        { x: width * 0.82, y: height * 0.72, r: Math.max(width, height) * 0.32, c: 'rgba(52, 211, 153, 0.065)' },
-      ];
-      for (const g of ionGlows) {
-        const grad = octx.createRadialGradient(g.x, g.y, 0, g.x, g.y, g.r);
-        grad.addColorStop(0, g.c);
-        grad.addColorStop(1, 'rgba(0,0,0,0)');
-        octx.fillStyle = grad;
-        octx.fillRect(0, 0, width, height);
-      }
-
-      // Dark absorption dust rift down the Milky Way spine for authentic depth
-      octx.save();
-      for (let i = 0; i < 10; i += 1) {
-        const t = i / 9;
-        const dx = width * (0.12 + t * 0.78) + (Math.random() - 0.5) * 40;
-        const dy = height * (0.8 - t * 0.62) + (Math.random() - 0.5) * 35;
-        const r = 90 + Math.random() * 80;
-        const rift = octx.createRadialGradient(dx, dy, 0, dx, dy, r);
-        rift.addColorStop(0, 'rgba(1, 2, 5, 0.62)');
-        rift.addColorStop(1, 'rgba(1, 2, 5, 0)');
-        octx.fillStyle = rift;
-        octx.beginPath();
-        octx.arc(dx, dy, r, 0, Math.PI * 2);
-        octx.fill();
-      }
-      octx.restore();
-
-      return off;
+    const makeStar = (randomZ = true): Star3D => {
+      const layer = Math.random();
+      const mag = Math.pow(Math.random(), 2.6);
+      return {
+        x: Math.random() * width,
+        y: Math.random() * height,
+        z: randomZ ? 0.2 + Math.random() * 0.95 : 1.15,
+        baseR: 0.45 + mag * 1.9,
+        color: pickStarColor(),
+        twinklePhase: Math.random() * Math.PI * 2,
+        twinkleSpeed: 0.0012 + Math.random() * 0.0028,
+        driftX: (0.008 + layer * 0.022) * (Math.random() < 0.7 ? -1 : -0.4),
+        driftY: (0.004 + layer * 0.012) * (Math.random() - 0.35),
+        hasSpikes: mag > 0.84,
+      };
     };
 
     const buildStars = () => {
       const area = Math.max(1, width * height);
-      const count = Math.min(460, Math.max(200, Math.floor(area / 2800)));
-      stars = [];
-
-      for (let i = 0; i < count; i += 1) {
-        // Cluster ~55% of stars along the diagonal Milky Way plane
-        const inBand = Math.random() < 0.55;
-        let x: number;
-        let y: number;
-        if (inBand) {
-          const t = Math.random();
-          const spread = (Math.random() + Math.random() - 1) * 0.24;
-          x = width * t;
-          y = height * (0.86 - t * 0.72 + spread);
-        } else {
-          x = Math.random() * width;
-          y = Math.random() * height;
-        }
-
-        // Exponential magnitude distribution (mostly tiny pinpoints, rare bright giants)
-        const mag = Math.pow(Math.random(), 3.2);
-        const r = 0.4 + mag * 1.9;
-        const alpha = 0.28 + mag * 0.72;
-        const color = pickStarColor();
-
-        stars.push({
-          x,
-          y,
-          r,
-          alpha,
-          color,
-          twinkleAmp: 0.1 + Math.random() * 0.28,
-          twinkleSpeed: 0.0008 + Math.random() * 0.0018,
-          twinklePhase: Math.random() * Math.PI * 2,
-          hasHalo: mag > 0.62,
-          hasSpikes: mag > 0.88,
-        });
-      }
+      // Dense starfield for rich depth behind translucent glass cards
+      const count = Math.min(900, Math.max(380, Math.floor(area / 1450)));
+      stars = Array.from({ length: count }, () => makeStar(true));
     };
 
     const resize = () => {
@@ -212,27 +106,108 @@ export function TelemetryBackdrop() {
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      staticBg = buildStaticMilkyWay();
       buildStars();
     };
 
-    const renderFrame = (now: number) => {
-      ctx.clearRect(0, 0, width, height);
-      if (staticBg) {
-        ctx.drawImage(staticBg, 0, 0, width, height);
-      }
+    const drawFloatingNebula = (t: number) => {
+      // Base deep cosmos
+      const bg = ctx.createLinearGradient(0, 0, width, height);
+      bg.addColorStop(0, '#02040A');
+      bg.addColorStop(0.5, '#040814');
+      bg.addColorStop(1, '#020308');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, width, height);
 
-      for (const s of stars) {
+      // Slowly breathing & drifting cosmic dust clouds
+      const clouds = [
+        {
+          x: width * (0.2 + Math.sin(t * 0.00018) * 0.06),
+          y: height * (0.26 + Math.cos(t * 0.00015) * 0.05),
+          r: Math.max(width, height) * 0.42,
+          c: 'rgba(56, 189, 248, 0.16)',
+        },
+        {
+          x: width * (0.78 + Math.cos(t * 0.00016) * 0.06),
+          y: height * (0.34 + Math.sin(t * 0.00019) * 0.05),
+          r: Math.max(width, height) * 0.38,
+          c: 'rgba(52, 211, 153, 0.14)',
+        },
+        {
+          x: width * (0.48 + Math.sin(t * 0.00014 + 1.2) * 0.08),
+          y: height * (0.72 + Math.cos(t * 0.00017) * 0.06),
+          r: Math.max(width, height) * 0.44,
+          c: 'rgba(167, 139, 250, 0.13)',
+        },
+        {
+          x: width * (0.62 + Math.cos(t * 0.00013 + 2.4) * 0.07),
+          y: height * (0.6 + Math.sin(t * 0.00015) * 0.05),
+          r: Math.max(width, height) * 0.32,
+          c: 'rgba(245, 158, 11, 0.10)',
+        },
+      ];
+
+      for (const cloud of clouds) {
+        const grad = ctx.createRadialGradient(cloud.x, cloud.y, 0, cloud.x, cloud.y, cloud.r);
+        grad.addColorStop(0, cloud.c);
+        grad.addColorStop(0.55, cloud.c.replace(/[\d.]+\)$/, '0.04)'));
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+      }
+    };
+
+    const spawnShooter = () => {
+      const startX = Math.random() * width * 0.78;
+      const startY = Math.random() * height * 0.5;
+      const angle = (18 + Math.random() * 18) * (Math.PI / 180);
+      const speed = 0.62 + Math.random() * 0.28;
+      shooter = {
+        x: startX,
+        y: startY,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        len: 120 + Math.random() * 90,
+        life: 0,
+        maxLife: 780 + Math.random() * 380,
+      };
+    };
+
+    const renderFrame = (now: number) => {
+      const dt = Math.min(50, Math.max(0, now - lastTime));
+      lastTime = now;
+
+      ctx.clearRect(0, 0, width, height);
+      drawFloatingNebula(now);
+
+      for (let i = 0; i < stars.length; i += 1) {
+        const s = stars[i];
+        if (!reducedMotion) {
+          // Constant smooth floating drift + subtle forward parallax motion
+          s.x += s.driftX * dt * (1.3 - s.z * 0.55);
+          s.y += s.driftY * dt * (1.3 - s.z * 0.55);
+          s.z -= dt * 0.000018;
+
+          if (s.x < -12) s.x = width + 12;
+          if (s.x > width + 12) s.x = -12;
+          if (s.y < -12) s.y = height + 12;
+          if (s.y > height + 12) s.y = -12;
+          if (s.z < 0.16) {
+            stars[i] = makeStar(false);
+          }
+        }
+
+        const scale = 1.25 - s.z * 0.65;
+        const r = s.baseR * Math.max(0.55, scale);
         const twinkle = reducedMotion
           ? 1
-          : 1 - s.twinkleAmp * 0.5 + s.twinkleAmp * 0.5 * Math.sin(now * s.twinkleSpeed + s.twinklePhase);
-        const a = Math.min(1, s.alpha * twinkle);
+          : 0.62 + 0.38 * Math.sin(now * s.twinkleSpeed + s.twinklePhase);
+        const alpha = Math.min(1, (0.3 + scale * 0.62) * twinkle);
 
-        if (s.hasHalo) {
-          const haloR = s.r * 6.5;
+        if (r > 1.25) {
+          const haloR = r * 5.8;
           const halo = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, haloR);
-          halo.addColorStop(0, `rgba(255, 255, 255, ${a * 0.5})`);
-          halo.addColorStop(0.28, s.color + Math.round(a * 90).toString(16).padStart(2, '0'));
+          halo.addColorStop(0, `rgba(255,255,255,${alpha * 0.45})`);
+          halo.addColorStop(0.3, s.color + Math.round(alpha * 95).toString(16).padStart(2, '0'));
           halo.addColorStop(1, 'rgba(0,0,0,0)');
           ctx.fillStyle = halo;
           ctx.beginPath();
@@ -241,11 +216,11 @@ export function TelemetryBackdrop() {
         }
 
         if (s.hasSpikes) {
-          const spike = s.r * 9;
+          const spike = r * 7.5;
           ctx.save();
-          ctx.globalAlpha = a * 0.65;
+          ctx.globalAlpha = alpha * 0.72;
           ctx.strokeStyle = s.color;
-          ctx.lineWidth = 0.7;
+          ctx.lineWidth = 0.75;
           ctx.beginPath();
           ctx.moveTo(s.x - spike, s.y);
           ctx.lineTo(s.x + spike, s.y);
@@ -256,12 +231,46 @@ export function TelemetryBackdrop() {
         }
 
         ctx.save();
-        ctx.globalAlpha = a;
-        ctx.fillStyle = s.hasHalo ? '#FFFFFF' : s.color;
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = r > 1.25 ? '#FFFFFF' : s.color;
         ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
+      }
+
+      if (!reducedMotion) {
+        if (!shooter) {
+          shooterTimer -= dt;
+          if (shooterTimer <= 0) {
+            spawnShooter();
+            shooterTimer = 3200 + Math.random() * 3400;
+          }
+        } else {
+          shooter.life += dt;
+          shooter.x += shooter.vx * dt;
+          shooter.y += shooter.vy * dt;
+          const fade = Math.sin(Math.min(1, shooter.life / shooter.maxLife) * Math.PI);
+          const mag = Math.hypot(shooter.vx, shooter.vy) || 1;
+          const tailX = shooter.x - (shooter.vx / mag) * shooter.len;
+          const tailY = shooter.y - (shooter.vy / mag) * shooter.len;
+
+          const grad = ctx.createLinearGradient(shooter.x, shooter.y, tailX, tailY);
+          grad.addColorStop(0, `rgba(255,255,255,${0.95 * fade})`);
+          grad.addColorStop(0.3, `rgba(56,189,248,${0.48 * fade})`);
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(shooter.x, shooter.y);
+          ctx.lineTo(tailX, tailY);
+          ctx.stroke();
+
+          if (shooter.life >= shooter.maxLife) {
+            shooter = null;
+          }
+        }
       }
 
       if (!reducedMotion && isVisible) {
@@ -273,6 +282,7 @@ export function TelemetryBackdrop() {
       ([entry]) => {
         isVisible = Boolean(entry?.isIntersecting);
         if (isVisible && !reducedMotion && !rafId) {
+          lastTime = performance.now();
           rafId = requestAnimationFrame(renderFrame);
         } else if (!isVisible && rafId) {
           cancelAnimationFrame(rafId);
