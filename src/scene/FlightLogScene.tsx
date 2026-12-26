@@ -622,20 +622,172 @@ function DeepSpaceBackdrop({
   );
 }
 
+/** Procedural orbital reflection map so metallic spacecraft hull gleams realistically in black space */
+function createOrbitalEnvMap(renderer: THREE.WebGLRenderer): THREE.Texture {
+  const w = 256;
+  const h = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  // Base gradient: dark zenith -> cool orbital horizon -> subtle Earthshine nadir
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0.0, '#182235');
+  bg.addColorStop(0.38, '#3B4F6B');
+  bg.addColorStop(0.5, '#6B88A8');
+  bg.addColorStop(0.68, '#284B63');
+  bg.addColorStop(1.0, '#0F172A');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  // Bright warm solar softbox specular highlight
+  const sun = ctx.createRadialGradient(w * 0.72, h * 0.26, 2, w * 0.72, h * 0.26, 46);
+  sun.addColorStop(0.0, 'rgba(255,250,235,1.0)');
+  sun.addColorStop(0.28, 'rgba(255,232,190,0.75)');
+  sun.addColorStop(1.0, 'rgba(255,232,190,0.0)');
+  ctx.fillStyle = sun;
+  ctx.fillRect(0, 0, w, h);
+
+  // Cool cyan nebula/Earthshine rim softbox
+  const rim = ctx.createRadialGradient(w * 0.22, h * 0.56, 2, w * 0.22, h * 0.56, 56);
+  rim.addColorStop(0.0, 'rgba(180,242,250,0.92)');
+  rim.addColorStop(0.35, 'rgba(125,211,216,0.45)');
+  rim.addColorStop(1.0, 'rgba(125,211,216,0.0)');
+  ctx.fillStyle = rim;
+  ctx.fillRect(0, 0, w, h);
+
+  const equirect = new THREE.CanvasTexture(canvas);
+  equirect.mapping = THREE.EquirectangularReflectionMapping;
+  equirect.colorSpace = THREE.SRGBColorSpace;
+
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  pmrem.compileEquirectangularShader();
+  const envRT = pmrem.fromEquirectangular(equirect);
+  equirect.dispose();
+  pmrem.dispose();
+  return envRT.texture;
+}
+
+/** Crisp aerospace titanium/ceramic hull plating texture with panel seams, stripes & rivets */
+function createHullPlatingTexture(): THREE.CanvasTexture {
+  const w = 512;
+  const h = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  const rand = mulberry32(4242);
+
+  // Base bright aerospace titanium-silver (reads clearly against void black!)
+  ctx.fillStyle = '#B8C4D4';
+  ctx.fillRect(0, 0, w, h);
+
+  // Individual panel tiles with subtle tonal variation
+  const cols = 8;
+  const rows = 8;
+  const cw = w / cols;
+  const ch = h / rows;
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const shade = 168 + Math.round((rand() - 0.5) * 34);
+      ctx.fillStyle = `rgb(${shade}, ${shade + 8}, ${shade + 18})`;
+      ctx.fillRect(c * cw + 2, r * ch + 2, cw - 4, ch - 4);
+
+      // Subtle bevel edge highlight
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(c * cw + 2.5, r * ch + 2.5, cw - 5, ch - 5);
+
+      // Recessed panel seam line
+      ctx.strokeStyle = 'rgba(28,36,52,0.55)';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(c * cw + 0.8, r * ch + 0.8, cw - 1.6, ch - 1.6);
+
+      // Tiny corner rivets
+      ctx.fillStyle = 'rgba(30,41,59,0.5)';
+      const pad = 6;
+      for (const rx of [c * cw + pad, (c + 1) * cw - pad]) {
+        for (const ry of [r * ch + pad, (r + 1) * ch - pad]) {
+          ctx.beginPath();
+          ctx.arc(rx, ry, 1.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+  }
+
+  // Dark stealth accent & amber aerospace livery stripes
+  ctx.fillStyle = 'rgba(32,42,58,0.62)';
+  ctx.fillRect(0, h * 0.44, w, h * 0.08);
+  ctx.fillStyle = '#D4A574';
+  ctx.fillRect(0, h * 0.42, w, h * 0.018);
+  ctx.fillStyle = '#7DD3D8';
+  ctx.fillRect(0, h * 0.525, w, h * 0.01);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** Matched panel-seam bump map for crisp specular edges across the spacecraft hull */
+function createHullBumpTexture(): THREE.CanvasTexture {
+  const w = 256;
+  const h = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#A8A8A8';
+  ctx.fillRect(0, 0, w, h);
+
+  const step = 32;
+  ctx.strokeStyle = '#303030';
+  ctx.lineWidth = 2;
+  for (let i = 0; i <= w; i += step) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i, h);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, i);
+    ctx.lineTo(w, i);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 /**
- * Avengers Quinjet / Benatar-inspired sleek deep-space stealth interceptor.
- * Angular gunmetal-titanium hull, forward-swept delta wings, twin angled tail fins,
- * wingtip VTOL repulsor rings, tinted golden-iridium canopy, and triple vectoring plasma drives.
+ * Bright, photorealistic Avengers Quinjet / Interstellar Ranger-inspired spacecraft.
+ * Textured aerospace titanium-silver hull, orbital PBR environment reflections,
+ * sculpted lifting-body chines, framed glowing cockpit, swept delta wings,
+ * twin VTOL turbine nacelles with glowing repulsor rings, and triple plasma thrusters.
  */
 function AvengersSpacecraft({
   probeRef,
   glowTex,
+  hullTex,
+  hullBumpTex,
+  envMap,
   plumeRef,
   plumeCoreRef,
   plumeSpriteRef,
 }: {
   probeRef: React.RefObject<THREE.Group | null>;
   glowTex: THREE.CanvasTexture;
+  hullTex: THREE.CanvasTexture;
+  hullBumpTex: THREE.CanvasTexture;
+  envMap: THREE.Texture;
   plumeRef: React.RefObject<THREE.Mesh | null>;
   plumeCoreRef: React.RefObject<THREE.Mesh | null>;
   plumeSpriteRef: React.RefObject<THREE.Sprite | null>;
@@ -643,24 +795,50 @@ function AvengersSpacecraft({
   const strobePortRef = useRef<THREE.Sprite>(null);
   const strobeStbdRef = useRef<THREE.Sprite>(null);
 
-  // Sculpted angular stealth delta wing geometry
-  const wingGeo = useMemo(() => {
+  // Sculpted lifting-body main fuselage profile (sleek angular stealth-wedge)
+  const fuselageGeo = useMemo(() => {
     const shape = new THREE.Shape();
-    shape.moveTo(0.18, 0.24);
-    shape.lineTo(0.88, -0.06);
-    shape.lineTo(0.82, -0.34);
-    shape.lineTo(0.18, -0.44);
+    shape.moveTo(0, 0.88);
+    shape.lineTo(0.18, 0.56);
+    shape.lineTo(0.32, 0.14);
+    shape.lineTo(0.34, -0.44);
+    shape.lineTo(0.24, -0.52);
+    shape.lineTo(-0.24, -0.52);
+    shape.lineTo(-0.34, -0.44);
+    shape.lineTo(-0.32, 0.14);
+    shape.lineTo(-0.18, 0.56);
     shape.closePath();
 
     const geo = new THREE.ExtrudeGeometry(shape, {
-      depth: 0.036,
+      depth: 0.14,
       bevelEnabled: true,
-      bevelThickness: 0.012,
-      bevelSize: 0.014,
+      bevelThickness: 0.055,
+      bevelSize: 0.04,
+      bevelSegments: 3,
+    });
+    geo.rotateX(Math.PI / 2);
+    geo.translate(0, 0.07, 0);
+    return geo;
+  }, []);
+
+  // Sculpted angular aerospace delta wing geometry
+  const wingGeo = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.moveTo(0.22, 0.28);
+    shape.lineTo(0.98, -0.08);
+    shape.lineTo(0.9, -0.4);
+    shape.lineTo(0.2, -0.48);
+    shape.closePath();
+
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.042,
+      bevelEnabled: true,
+      bevelThickness: 0.015,
+      bevelSize: 0.016,
       bevelSegments: 2,
     });
     geo.rotateX(-Math.PI / 2);
-    geo.translate(0, 0.018, 0);
+    geo.translate(0, 0.022, 0);
     return geo;
   }, []);
 
@@ -668,17 +846,17 @@ function AvengersSpacecraft({
   const tailGeo = useMemo(() => {
     const shape = new THREE.Shape();
     shape.moveTo(0, 0);
-    shape.lineTo(0.24, 0.28);
-    shape.lineTo(0.36, 0.26);
-    shape.lineTo(0.28, -0.02);
+    shape.lineTo(0.26, 0.34);
+    shape.lineTo(0.4, 0.32);
+    shape.lineTo(0.32, -0.02);
     shape.closePath();
 
     const geo = new THREE.ExtrudeGeometry(shape, {
-      depth: 0.02,
+      depth: 0.022,
       bevelEnabled: true,
-      bevelThickness: 0.006,
-      bevelSize: 0.006,
-      bevelSegments: 1,
+      bevelThickness: 0.008,
+      bevelSize: 0.008,
+      bevelSegments: 2,
     });
     geo.rotateY(Math.PI / 2);
     return geo;
@@ -686,26 +864,43 @@ function AvengersSpacecraft({
 
   useEffect(() => {
     return () => {
+      fuselageGeo.dispose();
       wingGeo.dispose();
       tailGeo.dispose();
     };
-  }, [wingGeo, tailGeo]);
+  }, [fuselageGeo, wingGeo, tailGeo]);
 
   useFrame((state) => {
-    const blink = Math.sin(state.clock.elapsedTime * 3.8) > 0.68 ? 0.92 : 0.2;
+    const blink = Math.sin(state.clock.elapsedTime * 3.8) > 0.68 ? 0.95 : 0.22;
     if (strobePortRef.current) strobePortRef.current.material.opacity = blink;
     if (strobeStbdRef.current) strobeStbdRef.current.material.opacity = blink;
   });
 
   return (
-    <group ref={probeRef} scale={1.16}>
+    <group ref={probeRef} scale={1.18}>
+      {/* Dedicated close-range cinematic key light so hull plating ALWAYS gleams crisply */}
+      <pointLight
+        position={[1.1, 1.4, 0.8]}
+        intensity={4.2}
+        distance={5.5}
+        decay={2}
+        color="#FFF6E8"
+      />
+      <pointLight
+        position={[-1.2, -0.6, 0.4]}
+        intensity={2.2}
+        distance={4.8}
+        decay={2}
+        color="#9CE3E7"
+      />
+
       {/* Aft Main Engine Plasma Flare Halo */}
-      <sprite ref={plumeSpriteRef} position={[0, 0, -0.78]} scale={[1.25, 1.25, 1]}>
+      <sprite ref={plumeSpriteRef} position={[0, 0, -0.92]} scale={[1.3, 1.3, 1]}>
         <spriteMaterial
           map={glowTex}
           color="#7DD3D8"
           transparent
-          opacity={0.82}
+          opacity={0.85}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
         />
@@ -714,14 +909,14 @@ function AvengersSpacecraft({
       {/* Outer Main Plasma Exhaust Cone */}
       <mesh
         ref={plumeRef}
-        position={[0, 0, -0.82]}
+        position={[0, 0, -0.94]}
         rotation={[-Math.PI / 2, 0, 0]}
       >
-        <coneGeometry args={[0.145, 0.96, 20, 1, true]} />
+        <coneGeometry args={[0.155, 1.05, 20, 1, true]} />
         <meshBasicMaterial
           color="#7DD3D8"
           transparent
-          opacity={0.56}
+          opacity={0.58}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
           side={THREE.DoubleSide}
@@ -731,102 +926,209 @@ function AvengersSpacecraft({
       {/* White-Hot Shock Core */}
       <mesh
         ref={plumeCoreRef}
-        position={[0, 0, -0.62]}
+        position={[0, 0, -0.72]}
         rotation={[-Math.PI / 2, 0, 0]}
       >
-        <coneGeometry args={[0.068, 0.5, 14, 1, true]} />
+        <coneGeometry args={[0.072, 0.56, 14, 1, true]} />
         <meshBasicMaterial
-          color="#F5FDFF"
+          color="#FFFFFF"
           transparent
-          opacity={0.9}
+          opacity={0.92}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
         />
       </mesh>
 
-      {/* Central Sculpted Stealth Fuselage Core */}
-      <mesh position={[0, 0, -0.02]} scale={[1.15, 0.62, 1]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.16, 0.24, 0.78, 8]} />
-        <meshStandardMaterial color="#1E2533" metalness={0.88} roughness={0.28} />
-      </mesh>
-
-      {/* Sculpted Tapered Forward Nosecone */}
-      <mesh position={[0, -0.005, 0.58]} scale={[1.08, 0.52, 1]} rotation={[Math.PI / 2, 0, 0]}>
-        <coneGeometry args={[0.165, 0.46, 8]} />
-        <meshStandardMaterial color="#2A3346" metalness={0.86} roughness={0.26} />
-      </mesh>
-
-      {/* Tinted Golden-Iridium Cockpit Canopy (Quinjet / stealth fighter look) */}
-      <mesh position={[0, 0.088, 0.34]} scale={[0.76, 0.52, 1.42]}>
-        <sphereGeometry args={[0.16, 20, 14]} />
+      {/* Main Sculpted Titanium-Ceramic Lifting-Body Fuselage */}
+      <mesh geometry={fuselageGeo} position={[0, 0, 0]}>
         <meshStandardMaterial
-          color="#B5894F"
-          metalness={0.95}
-          roughness={0.14}
-          emissive="#1C4D58"
-          emissiveIntensity={0.48}
+          map={hullTex}
+          bumpMap={hullBumpTex}
+          bumpScale={0.014}
+          envMap={envMap}
+          envMapIntensity={1.45}
+          color="#DDE5F0"
+          metalness={0.52}
+          roughness={0.34}
         />
       </mesh>
 
-      {/* Dorsal Arc-Reactor Recessed Spine Conduit */}
-      <mesh position={[0, 0.12, -0.08]} rotation={[Math.PI / 2, 0, 0]}>
-        <boxGeometry args={[0.042, 0.44, 0.018]} />
+      {/* Raised Upper Spine Deck */}
+      <mesh position={[0, 0.135, -0.04]} scale={[0.92, 0.55, 1]}>
+        <boxGeometry args={[0.28, 0.14, 0.72]} />
         <meshStandardMaterial
-          color="#E0F7FA"
+          map={hullTex}
+          bumpMap={hullBumpTex}
+          bumpScale={0.01}
+          envMap={envMap}
+          envMapIntensity={1.35}
+          color="#E6ECF4"
+          metalness={0.48}
+          roughness={0.36}
+        />
+      </mesh>
+
+      {/* Dark Thermal Nose Tip Cap */}
+      <mesh position={[0, 0.0, 0.89]} scale={[1, 0.56, 1]} rotation={[Math.PI / 2, 0, 0]}>
+        <coneGeometry args={[0.105, 0.22, 12]} />
+        <meshStandardMaterial
+          envMap={envMap}
+          envMapIntensity={1.2}
+          color="#3E4C63"
+          metalness={0.7}
+          roughness={0.32}
+        />
+      </mesh>
+
+      {/* Glowing Cockpit Interior + Tinted Canopy Glass */}
+      <mesh position={[0, 0.125, 0.42]} scale={[0.78, 0.5, 1.5]}>
+        <sphereGeometry args={[0.165, 22, 14]} />
+        <meshStandardMaterial
+          envMap={envMap}
+          envMapIntensity={2.0}
+          color="#7DD3D8"
+          emissive="#258091"
+          emissiveIntensity={0.95}
+          metalness={0.85}
+          roughness={0.1}
+        />
+      </mesh>
+
+      {/* Structural Canopy Frame Arch */}
+      <mesh position={[0, 0.175, 0.41]} rotation={[0.35, 0, 0]}>
+        <torusGeometry args={[0.125, 0.011, 8, 20, Math.PI]} />
+        <meshStandardMaterial
+          envMap={envMap}
+          color="#E2E8F0"
+          metalness={0.75}
+          roughness={0.28}
+        />
+      </mesh>
+      <mesh position={[0, 0.155, 0.54]} rotation={[Math.PI / 2.2, 0, 0]}>
+        <boxGeometry args={[0.016, 0.22, 0.016]} />
+        <meshStandardMaterial
+          envMap={envMap}
+          color="#E2E8F0"
+          metalness={0.75}
+          roughness={0.28}
+        />
+      </mesh>
+
+      {/* Recessed Dorsal Arc-Reactor Power Spine */}
+      <mesh position={[0, 0.178, -0.14]} rotation={[Math.PI / 2, 0, 0]}>
+        <boxGeometry args={[0.048, 0.42, 0.018]} />
+        <meshStandardMaterial
+          color="#F0FDFF"
           emissive="#7DD3D8"
-          emissiveIntensity={1.55}
+          emissiveIntensity={1.65}
         />
       </mesh>
 
-      {/* Wing Armor Spine Shoulder Fairings */}
+      {/* Twin Side Air-Intake / Avionics Chines with Amber Livery Accent */}
+      {[-1, 1].map((side) => (
+        <group key={`chine-${side}`}>
+          <mesh position={[side * 0.29, 0.05, 0.22]} rotation={[0, side * -0.16, 0]}>
+            <boxGeometry args={[0.12, 0.09, 0.44]} />
+            <meshStandardMaterial
+              envMap={envMap}
+              envMapIntensity={1.3}
+              color="#CBD5E1"
+              metalness={0.55}
+              roughness={0.32}
+            />
+          </mesh>
+          <mesh position={[side * 0.31, 0.096, 0.18]} rotation={[0, side * -0.16, 0]}>
+            <boxGeometry args={[0.025, 0.012, 0.38]} />
+            <meshStandardMaterial
+              color="#E8C59B"
+              emissive="#D4A574"
+              emissiveIntensity={0.75}
+            />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Twin Aerospace Delta Wings (Bright Brushed Titanium-Silver) */}
+      <mesh geometry={wingGeo} position={[0, 0, 0]}>
+        <meshStandardMaterial
+          map={hullTex}
+          bumpMap={hullBumpTex}
+          bumpScale={0.012}
+          envMap={envMap}
+          envMapIntensity={1.45}
+          color="#D6E0EC"
+          metalness={0.54}
+          roughness={0.32}
+        />
+      </mesh>
+      <mesh geometry={wingGeo} position={[0, 0, 0]} scale={[-1, 1, 1]}>
+        <meshStandardMaterial
+          map={hullTex}
+          bumpMap={hullBumpTex}
+          bumpScale={0.012}
+          envMap={envMap}
+          envMapIntensity={1.45}
+          color="#D6E0EC"
+          metalness={0.54}
+          roughness={0.32}
+        />
+      </mesh>
+
+      {/* Leading-Edge Cyan Energy Trim Strips */}
       {[-1, 1].map((side) => (
         <mesh
-          key={`spine-${side}`}
-          position={[side * 0.21, 0.045, -0.14]}
-          rotation={[0, side * -0.14, 0]}
+          key={`edge-${side}`}
+          position={[side * 0.62, 0.048, 0.08]}
+          rotation={[0, side * 0.44, 0]}
         >
-          <boxGeometry args={[0.11, 0.075, 0.62]} />
-          <meshStandardMaterial color="#334155" metalness={0.84} roughness={0.3} />
+          <boxGeometry args={[0.56, 0.012, 0.018]} />
+          <meshStandardMaterial
+            color="#E0F7FA"
+            emissive="#7DD3D8"
+            emissiveIntensity={1.15}
+          />
         </mesh>
       ))}
 
-      {/* Twin Stealth Delta Wings (Left & Right) */}
-      <mesh geometry={wingGeo} position={[0, -0.01, 0]}>
-        <meshStandardMaterial color="#252E40" metalness={0.86} roughness={0.32} />
-      </mesh>
-      <mesh geometry={wingGeo} position={[0, -0.01, 0]} scale={[-1, 1, 1]}>
-        <meshStandardMaterial color="#252E40" metalness={0.86} roughness={0.32} />
-      </mesh>
-
-      {/* Wingtip VTOL Repulsor / Ducted Fan Nacelles with Glowing Rings */}
+      {/* Wingtip VTOL Ducted Turbine / Repulsor Nacelles */}
       {[-1, 1].map((side) => (
-        <group key={`nacelle-${side}`} position={[side * 0.84, 0, -0.18]}>
-          {/* Outer Titanium Duct Ring */}
+        <group key={`nacelle-${side}`} position={[side * 0.94, 0.01, -0.22]}>
+          {/* Bright Titanium Outer Duct Ring */}
           <mesh rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.145, 0.155, 0.12, 20, 1, true]} />
+            <cylinderGeometry args={[0.16, 0.172, 0.15, 24, 1, true]} />
             <meshStandardMaterial
-              color="#475569"
-              metalness={0.9}
+              envMap={envMap}
+              envMapIntensity={1.6}
+              color="#CBD5E1"
+              metalness={0.72}
               roughness={0.26}
               side={THREE.DoubleSide}
             />
           </mesh>
+          <mesh position={[0, 0, 0.072]}>
+            <torusGeometry args={[0.16, 0.016, 8, 24]} />
+            <meshStandardMaterial
+              envMap={envMap}
+              color="#E2E8F0"
+              metalness={0.78}
+              roughness={0.22}
+            />
+          </mesh>
           {/* Glowing Blue-White Repulsor Core Ring */}
           <mesh position={[0, 0, -0.02]}>
-            <torusGeometry args={[0.115, 0.016, 8, 24]} />
+            <torusGeometry args={[0.125, 0.018, 8, 24]} />
             <meshStandardMaterial
               color="#FFFFFF"
               emissive="#7DD3D8"
-              emissiveIntensity={1.6}
+              emissiveIntensity={1.75}
             />
           </mesh>
-          {/* Faint Repulsor Halo */}
-          <sprite position={[0, 0, -0.06]} scale={[0.45, 0.45, 1]}>
+          <sprite position={[0, 0, -0.07]} scale={[0.52, 0.52, 1]}>
             <spriteMaterial
               map={glowTex}
               color="#7DD3D8"
               transparent
-              opacity={0.62}
+              opacity={0.72}
               blending={THREE.AdditiveBlending}
               depthWrite={false}
             />
@@ -834,14 +1136,14 @@ function AvengersSpacecraft({
           {/* Nav Strobe */}
           <sprite
             ref={side < 0 ? strobePortRef : strobeStbdRef}
-            position={[side * 0.16, 0.04, 0]}
-            scale={[0.18, 0.18, 1]}
+            position={[side * 0.18, 0.04, 0]}
+            scale={[0.2, 0.2, 1]}
           >
             <spriteMaterial
               map={glowTex}
               color={side < 0 ? '#F59E0B' : '#7DD3D8'}
               transparent
-              opacity={0.8}
+              opacity={0.85}
               blending={THREE.AdditiveBlending}
               depthWrite={false}
             />
@@ -854,30 +1156,43 @@ function AvengersSpacecraft({
         <mesh
           key={`tail-${side}`}
           geometry={tailGeo}
-          position={[side * 0.2, 0.06, -0.26]}
-          rotation={[0, 0, side * -0.42]}
+          position={[side * 0.24, 0.08, -0.26]}
+          rotation={[0, 0, side * -0.4]}
         >
-          <meshStandardMaterial color="#1E293B" metalness={0.85} roughness={0.32} />
+          <meshStandardMaterial
+            map={hullTex}
+            envMap={envMap}
+            envMapIntensity={1.4}
+            color="#CBD5E1"
+            metalness={0.58}
+            roughness={0.3}
+          />
         </mesh>
       ))}
 
-      {/* Triple Rear Vectoring Thruster Nozzles */}
+      {/* Triple Machined-Steel Rear Vectoring Thruster Nozzles */}
       {[
-        { x: 0, r: 0.11, scale: 1 },
-        { x: -0.21, r: 0.068, scale: 0.8 },
-        { x: 0.21, r: 0.068, scale: 0.8 },
+        { x: 0, r: 0.125 },
+        { x: -0.24, r: 0.078 },
+        { x: 0.24, r: 0.078 },
       ].map((eng, i) => (
-        <group key={i} position={[eng.x, 0, -0.42]}>
+        <group key={i} position={[eng.x, 0, -0.5]}>
           <mesh rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[eng.r * 0.78, eng.r, 0.14, 18]} />
-            <meshStandardMaterial color="#475569" metalness={0.92} roughness={0.24} />
-          </mesh>
-          <mesh position={[0, 0, -0.06]}>
-            <torusGeometry args={[eng.r * 0.82, 0.012, 8, 20]} />
+            <cylinderGeometry args={[eng.r * 0.8, eng.r, 0.16, 20]} />
             <meshStandardMaterial
-              color="#E0F7FA"
+              envMap={envMap}
+              envMapIntensity={1.7}
+              color="#94A3B8"
+              metalness={0.88}
+              roughness={0.22}
+            />
+          </mesh>
+          <mesh position={[0, 0, -0.075]}>
+            <torusGeometry args={[eng.r * 0.84, 0.013, 8, 22]} />
+            <meshStandardMaterial
+              color="#FFFFFF"
               emissive="#7DD3D8"
-              emissiveIntensity={1.5}
+              emissiveIntensity={1.7}
             />
           </mesh>
         </group>
@@ -1495,7 +1810,7 @@ function FlightLogWorld({
   isMobile: boolean;
   onSelectEntry: (index: number) => void;
 }) {
-  const { camera } = useThree();
+  const { camera, gl } = useThree();
   const radius = isMobile ? 2.15 : 3.35;
   const turns = useMemo(() => Math.max(1.3, entries.length / 3), [entries.length]);
 
@@ -1517,6 +1832,9 @@ function FlightLogWorld({
   const textures = useMemo(() => {
     return {
       glow: createSoftGlowTexture(),
+      hullTex: createHullPlatingTexture(),
+      hullBumpTex: createHullBumpTexture(),
+      envMap: createOrbitalEnvMap(gl),
       earth: createEarthTexture(),
       clouds: createEarthCloudsTexture(),
       ocean: createOceanExoplanetTexture(),
@@ -1903,10 +2221,13 @@ function FlightLogWorld({
         );
       })}
 
-      {/* Avengers / Quinjet-inspired stealth deep-space interceptor */}
+      {/* Avengers / Quinjet-inspired bright titanium stealth spacecraft */}
       <AvengersSpacecraft
         probeRef={probeRef}
         glowTex={textures.glow}
+        hullTex={textures.hullTex}
+        hullBumpTex={textures.hullBumpTex}
+        envMap={textures.envMap}
         plumeRef={plumeRef}
         plumeCoreRef={plumeCoreRef}
         plumeSpriteRef={plumeSpriteRef}
