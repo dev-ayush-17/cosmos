@@ -124,7 +124,7 @@ export default function App() {
             <div className="relative z-10 mx-auto w-full max-w-6xl px-5 py-20 sm:px-8 lg:py-28">
               <div className="max-w-xl">
                 <h1 className="text-4xl font-medium tracking-tight text-[#F0EEE9] sm:text-6xl lg:text-[4.25rem] lg:leading-[1.05]">
-                  Quiet interfaces for complex, living space.
+                  Charting calm systems through deep space.
                 </h1>
                 <p className="mt-6 max-w-[46ch] text-base leading-relaxed text-[#B5BAC4] sm:text-lg">
                   {PROFILE.intro}
@@ -135,13 +135,13 @@ export default function App() {
                     href="#nebula"
                     className="rounded-md bg-[#F0EEE9] px-5 py-2.5 font-medium text-black transition-colors hover:bg-[#7DD3D8]"
                   >
-                    Explore nebula
+                    Enter nebula
                   </a>
                   <a
                     href="#contact"
                     className="border-b border-[#F0EEE9]/35 pb-0.5 text-[#F0EEE9]/90 transition-colors hover:border-[#D4A574] hover:text-[#D4A574]"
                   >
-                    Get in touch
+                    Open transmission
                   </a>
                 </div>
               </div>
@@ -170,7 +170,7 @@ export default function App() {
                     id="about-heading"
                     className="text-2xl font-medium tracking-tight text-[#F0EEE9] sm:text-3xl"
                   >
-                    About
+                    Pilot profile
                   </h2>
                   <p className="mt-2 text-sm text-[#9CA3AF]">{PROFILE.role}</p>
                 </div>

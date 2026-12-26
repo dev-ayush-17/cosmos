@@ -3,7 +3,11 @@ export type PlanetVariant =
   | 'chainsight'
   | 'talentmatch'
   | 'sonoscribe'
-  | 'mechupp';
+  | 'mechupp'
+  | 'chronicle'
+  | 'codeatlas'
+  | 'helix'
+  | 'webmorph';
 
 export interface ProjectLink {
   label: string;
@@ -45,12 +49,12 @@ export interface SkillGroup {
 }
 
 export const PROFILE = {
-  name: 'Your Name',
-  role: 'Creative developer and interactive 3D engineer',
+  name: 'Ayush · Lbyarinth',
+  role: 'AI systems engineer & interactive web builder',
   intro:
-    'I design and build quiet, responsive interfaces and real-time WebGL experiences that stay fast on everyday devices.',
-  bio: 'Replace this paragraph with a short note about how you work, what you care about building, and what you are exploring next. Alongside this text, the page will assemble a scroll-driven stardust portrait and your stylised signature.',
-  location: 'Earth orbit, open to remote work',
+    'I am Ayush (callsign Lbyarinth). I build multi-agent AI tools, resilient web systems, and quiet real-time 3D experiences that feel fast on everyday hardware.',
+  bio: 'Somewhere between software architecture and deep-space cartography, I build tools that turn messy real-world problems into calm, reliable systems — from Graph RAG copilots and local-first AI workflows to full-stack web applications and GLSL shaders.',
+  location: 'Operating from Earth orbit · github.com/dev-ayush-17',
   email: 'hello@example.com',
 };
 
@@ -162,6 +166,100 @@ export const PROJECTS: Project[] = [
     coreHex: '#4D2618',
     rimHex: '#E09776',
   },
+  {
+    id: 'chronicle',
+    index: '06',
+    title: 'Chronicle',
+    category: 'Immutable evidence lodging platform',
+    pitch: 'Tamper-evident, timestamped records for journalists, activists, and whistleblowers.',
+    mission:
+      'Preserve sensitive evidence with cryptographic integrity and clear verification trails.',
+    systems: [
+      'Immutable timestamped lodging workflow for critical submissions',
+      'Clean TypeScript web interface deployed on Vercel',
+      'Structured record verification designed for high-trust reporting',
+    ],
+    stack: ['TypeScript', 'React', 'Vercel'],
+    links: [
+      { label: 'Live site', href: 'https://chronicle-web-ten.vercel.app', kind: 'live' },
+      { label: 'Source', href: 'https://github.com/dev-ayush-17/Chronicle', kind: 'code' },
+    ],
+    variant: 'chronicle',
+    planetDescription: 'Ice-blue pulsar beacon marking verified archival timestamps',
+    accentHex: '#38BDF8',
+    coreHex: '#183C54',
+    rimHex: '#7DD3FC',
+  },
+  {
+    id: 'codeatlas',
+    index: '07',
+    title: 'CodeAtlas',
+    category: 'AI GitHub repository intelligence assistant',
+    pitch: 'Clone any repository, index its codebase, and converse with it using RAG.',
+    mission:
+      'Turn unfamiliar, sprawling repositories into navigable knowledge you can query in plain language.',
+    systems: [
+      'Automated repository cloning and source code indexing pipeline',
+      'Retrieval-Augmented Generation (RAG) for grounded codebase Q&A',
+      'TypeScript interface built for rapid developer onboarding',
+    ],
+    stack: ['TypeScript', 'RAG', 'GitHub'],
+    links: [
+      { label: 'Source', href: 'https://github.com/dev-ayush-17/CodeAtlas', kind: 'code' },
+    ],
+    variant: 'codeatlas',
+    planetDescription: 'Emerald cartographic star charting repository constellations',
+    accentHex: '#34D399',
+    coreHex: '#144434',
+    rimHex: '#6EE7B7',
+  },
+  {
+    id: 'helix',
+    index: '08',
+    title: 'Helix',
+    category: 'Local-first AI engineering platform',
+    pitch: 'Autonomous developer workflows and code understanding running locally.',
+    mission:
+      'Give engineers intelligent software development assistance without locking workflows to the cloud.',
+    systems: [
+      'Local-first AI engine for code comprehension and task execution',
+      'Autonomous multi-step engineering workflow orchestration',
+      'Python-powered modular tooling designed for privacy and control',
+    ],
+    stack: ['Python', 'Local AI', 'Autonomous Workflows'],
+    links: [
+      { label: 'Source', href: 'https://github.com/dev-ayush-17/Helix', kind: 'code' },
+    ],
+    variant: 'helix',
+    planetDescription: 'Golden twin-helix binary star orbiting a quiet local core',
+    accentHex: '#F59E0B',
+    coreHex: '#593A0A',
+    rimHex: '#FCD34D',
+  },
+  {
+    id: 'webmorph',
+    index: '09',
+    title: 'WebMorph',
+    category: 'Self-healing web scraper wrapper',
+    pitch: 'Resilient niche-site scraping with one-line command execution.',
+    mission:
+      'Eliminate brittle selector maintenance by wrapping auto-healing scrapers behind a single CLI command.',
+    systems: [
+      'Auto-healing scraper layer built around resilient extraction patterns',
+      'One-line command wrapper for fast repeatable execution',
+      'Live web interface deployed on Vercel',
+    ],
+    stack: ['JavaScript', 'Web Scraping', 'Vercel'],
+    links: [
+      { label: 'Live site', href: 'https://web-morph-ruby.vercel.app', kind: 'live' },
+      { label: 'Source', href: 'https://github.com/dev-ayush-17/WebMorph', kind: 'code' },
+    ],
+    variant: 'webmorph',
+    planetDescription: 'Rose-magenta variable star adapting to shifting outer orbits',
+    accentHex: '#FB7185',
+    coreHex: '#5A1E2A',
+    rimHex: '#FDA4AF',
+  },
 ];
 
 export const SKILL_GROUPS: SkillGroup[] = [
@@ -180,6 +278,6 @@ export const SKILL_GROUPS: SkillGroup[] = [
 ];
 
 export const SOCIAL_LINKS = [
-  { label: 'GitHub', href: 'https://github.com' },
+  { label: 'GitHub', href: 'https://github.com/dev-ayush-17' },
   { label: 'LinkedIn', href: 'https://linkedin.com' },
 ];

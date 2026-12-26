@@ -721,7 +721,7 @@ export function LiveTelemetrySection() {
                     style={{ backgroundColor: SAGE }}
                     aria-hidden="true"
                   />
-                  <span className="truncate">ayush@workshop: ~/telemetry</span>
+                  <span className="truncate">lbyarinth@workshop: ~/telemetry</span>
                 </div>
                 <div
                   aria-hidden="true"
@@ -736,7 +736,7 @@ export function LiveTelemetrySection() {
               <div className="flex flex-1 flex-col p-4 font-mono text-[12px] leading-relaxed sm:p-5 sm:text-[12.5px]">
                 <p className="mb-4 break-words">
                   <span className="font-semibold" style={{ color: SAGE }}>
-                    ayush@workshop
+                    lbyarinth@workshop
                   </span>
                   <span className="text-[#7D8590]">:</span>
                   <span className="font-semibold" style={{ color: TEAL }}>
@@ -783,7 +783,7 @@ export function LiveTelemetrySection() {
 
                 <p className="mt-auto flex items-center gap-1 border-t border-[#1E232B] pt-4">
                   <span className="font-semibold" style={{ color: SAGE }}>
-                    ayush@workshop
+                    lbyarinth@workshop
                   </span>
                   <span className="text-[#7D8590]">:</span>
                   <span className="font-semibold" style={{ color: TEAL }}>

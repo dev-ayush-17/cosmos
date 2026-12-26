@@ -21,7 +21,7 @@ export function HudHeader({ quickView, onToggleQuickView }: HudHeaderProps) {
           href="#top"
           className="font-display text-sm font-medium tracking-tight text-[#F0EEE9] transition-opacity hover:opacity-75"
         >
-          Your Name
+          Lbyarinth
         </a>
 
         <nav aria-label="Primary" className="hidden items-center gap-7 sm:flex">

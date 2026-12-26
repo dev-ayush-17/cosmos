@@ -26,7 +26,7 @@ export const TRANSMISSION_PROFILES: TransmissionProfile[] = [
   {
     id: 'github',
     label: 'GitHub',
-    href: null,
+    href: 'https://github.com/dev-ayush-17',
   },
   {
     id: 'linkedin',

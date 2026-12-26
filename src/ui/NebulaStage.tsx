@@ -117,7 +117,7 @@ export function NebulaStage({
             className="mt-2 max-w-sm text-sm leading-relaxed text-[#E2E5EC]/82"
             style={{ textShadow: '0 1px 12px rgba(0,0,0,0.95)' }}
           >
-            Tap a bright star to open its dossier.
+            Nine charted systems in deep space. Select a star to open its dossier.
           </p>
         </div>
 
@@ -203,7 +203,7 @@ export function NebulaStage({
           Nebula
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-[#E2E5EC]/85">
-          Tap a bright star to open its dossier.
+          Nine charted systems in deep space. Select a star to open its dossier.
         </p>
 
         <ol className="mt-8 space-y-2">
