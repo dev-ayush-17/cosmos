@@ -39,7 +39,7 @@ export function HudHeader({ quickView, onToggleQuickView }: HudHeaderProps) {
           aria-pressed={quickView}
           className="border-b border-[#F0EEE9]/30 pb-0.5 text-xs font-medium text-[#F0EEE9]/90 transition-colors hover:border-[#7DD3D8] hover:text-[#7DD3D8]"
         >
-          {quickView ? 'Restore visuals' : 'Quick view'}
+          Quick view
         </button>
       </div>
     </header>

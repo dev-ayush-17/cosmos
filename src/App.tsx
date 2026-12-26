@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import {
   PROFILE,
   PROJECTS,
@@ -8,6 +8,8 @@ import {
 } from './data/portfolio';
 import { HudHeader } from './ui/HudHeader';
 import { ProjectModal } from './ui/ProjectModal';
+
+const BlackHoleHero = lazy(() => import('./scene/BlackHoleHero'));
 
 export default function App() {
   const [quickView, setQuickView] = useState(false);
@@ -27,45 +29,60 @@ export default function App() {
         onToggleQuickView={() => setQuickView((prev) => !prev)}
       />
 
-      <main id="main-content" className="mx-auto max-w-6xl px-5 sm:px-8">
-        {/* Hero — asymmetric black-canvas opening */}
-        <section className="grid min-h-[82vh] items-center gap-12 py-20 lg:grid-cols-12 lg:py-28">
-          <div className="lg:col-span-7">
-            <h1 className="text-4xl font-medium tracking-tight text-[#F0EEE9] sm:text-6xl lg:text-[4.25rem] lg:leading-[1.06]">
-              Quiet interfaces for complex, living space.
-            </h1>
-            <p className="mt-6 max-w-[54ch] text-base leading-relaxed text-[#9CA3AF] sm:text-lg">
-              {PROFILE.intro}
-            </p>
+      <main id="main-content">
+        {/* Hero — full-bleed black-hole canvas with asymmetric editorial foreground */}
+        <section className="relative flex min-h-[calc(100svh-4rem)] w-full items-center overflow-hidden bg-black">
+          {!quickView && (
+            <Suspense fallback={null}>
+              <BlackHoleHero />
+            </Suspense>
+          )}
 
-            <div className="mt-10 flex flex-wrap items-center gap-7 text-sm">
-              <a
-                href="#work"
-                className="rounded-md bg-[#F0EEE9] px-5 py-2.5 font-medium text-black transition-colors hover:bg-[#7DD3D8]"
-              >
-                Explore work
-              </a>
-              <a
-                href="#contact"
-                className="border-b border-[#F0EEE9]/30 pb-0.5 text-[#F0EEE9]/90 transition-colors hover:border-[#D4A574] hover:text-[#D4A574]"
-              >
-                Get in touch
-              </a>
+          {/* Subtle scrim ensuring strong text contrast on both mobile and desktop */}
+          {!quickView && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-black/50 sm:bg-transparent sm:bg-gradient-to-r sm:from-black/82 sm:via-black/32 sm:to-transparent"
+            />
+          )}
+
+          <div className="relative z-10 mx-auto w-full max-w-6xl px-5 py-20 sm:px-8 lg:py-28">
+            <div className="max-w-xl">
+              <h1 className="text-4xl font-medium tracking-tight text-[#F0EEE9] sm:text-6xl lg:text-[4.25rem] lg:leading-[1.05]">
+                Quiet interfaces for complex, living space.
+              </h1>
+              <p className="mt-6 max-w-[46ch] text-base leading-relaxed text-[#B5BAC4] sm:text-lg">
+                {PROFILE.intro}
+              </p>
+
+              <div className="mt-10 flex flex-wrap items-center gap-7 text-sm">
+                <a
+                  href="#work"
+                  className="rounded-md bg-[#F0EEE9] px-5 py-2.5 font-medium text-black transition-colors hover:bg-[#7DD3D8]"
+                >
+                  Explore work
+                </a>
+                <a
+                  href="#contact"
+                  className="border-b border-[#F0EEE9]/35 pb-0.5 text-[#F0EEE9]/90 transition-colors hover:border-[#D4A574] hover:text-[#D4A574]"
+                >
+                  Get in touch
+                </a>
+              </div>
             </div>
           </div>
 
           {!quickView && (
-            <div
+            <p
               aria-hidden="true"
-              className="flex items-center justify-center lg:col-span-5"
+              className="pointer-events-none absolute right-5 bottom-6 z-10 hidden text-xs text-[#B5BAC4] sm:right-8 [@media(hover:hover)_and_(pointer:fine)_and_(prefers-reduced-motion:no-preference)]:block"
             >
-              <div className="cosmos-horizon relative h-64 w-64 rounded-full sm:h-80 sm:w-80 lg:h-[22rem] lg:w-[22rem]">
-                <div className="absolute inset-[18%] rounded-full border border-[#D4A574]/25" />
-                <div className="absolute inset-[31%] rounded-full border border-[#7DD3D8]/20 bg-black" />
-              </div>
-            </div>
+              Move cursor to bend light
+            </p>
           )}
         </section>
+
+        <div className="mx-auto max-w-6xl px-5 sm:px-8">
 
         {/* About */}
         <section
@@ -221,7 +238,7 @@ export default function App() {
                 key={link.label}
                 href={link.href}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="text-sm text-[#9CA3AF] transition-colors hover:text-[#F0EEE9]"
               >
                 {link.label}
@@ -229,6 +246,7 @@ export default function App() {
             ))}
           </div>
         </section>
+        </div>
       </main>
 
       <footer className="border-t border-[#F0EEE9]/10 py-8">

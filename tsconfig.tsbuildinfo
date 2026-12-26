@@ -1,1 +1,1 @@
-{"root":["./src/App.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/data/portfolio.ts","./src/ui/HudHeader.tsx","./src/ui/ProjectModal.tsx"],"version":"5.9.3"}
+{"root":["./src/App.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/data/portfolio.ts","./src/scene/BlackHoleHero.tsx","./src/scene/SceneErrorBoundary.tsx","./src/scene/shaders/blackHole.ts","./src/ui/HudHeader.tsx","./src/ui/ProjectModal.tsx"],"version":"5.9.3"}
