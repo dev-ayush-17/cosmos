@@ -50,10 +50,10 @@ export interface SkillGroup {
 
 export const PROFILE = {
   name: 'Ayush',
-  role: 'AI systems engineer & interactive web builder',
+  role: 'Student builder exploring AI systems & interactive web',
   intro:
-    'I am Ayush — engineering multi-agent AI constellations, fault-tolerant full-stack architectures, and real-time GLSL worlds that bend light at 60 fps. From Neo4j Graph RAG engines to local-first LLM workflows, I turn ambitious ideas into calm, production-grade systems built to endure deep orbit.',
-  bio: 'Somewhere between software architecture and deep-space cartography, I build tools that turn messy real-world problems into calm, reliable systems — from Graph RAG copilots and local-first AI workflows to full-stack web applications and GLSL shaders.',
+    'I am Ayush — a student still figuring things out by building, breaking, and fixing real projects in public. From multi-agent AI tools and Graph RAG experiments to full-stack web apps and GLSL shaders, everything here is what I picked up by shipping fast and sharpening the craft one bug at a time.',
+  bio: 'I am not done learning — that is the fun part. Every project in this portfolio started as a question I wanted to answer by hand: how do agents know when to ask a human, how do graphs trace hidden risk, how do shaders bend light in the browser? I learn by writing the code, hitting the edge case, debugging it properly, and pushing the next version a little cleaner than the last.',
   location: 'Operating from Earth orbit · github.com/dev-ayush-17',
   email: 'hello@example.com',
 };

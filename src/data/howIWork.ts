@@ -22,7 +22,7 @@ export interface HouseRule {
 }
 
 export const HOW_I_WORK_SUBHEADING =
-  'Every feature flies the same checklist. Most checks pass fast, one real edge case catches me out, I find the cause, and only then it ships.';
+  'I learn the hard way on purpose: scope a small idea, build it fast, break it on an edge case, figure out why, fix it cleanly, and ship what actually works.';
 
 export const PIPELINE_STAGES: readonly PipelineStage[] = [
   {

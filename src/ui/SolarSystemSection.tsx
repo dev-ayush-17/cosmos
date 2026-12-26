@@ -548,7 +548,7 @@ export function SolarSystemSection({
 
         {/* Desktop Option 2: Right-half floating bubbles overlay */}
         {activeLayer && (
-          <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[49%] max-w-2xl items-center pr-8 pl-6 lg:flex xl:pr-16">
+          <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[53%] max-w-3xl items-center justify-end pr-5 pl-4 lg:flex xl:pr-8">
             <FloatingBubbles
               layer={activeLayer}
               projects={projects}
