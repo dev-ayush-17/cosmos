@@ -84,12 +84,14 @@ interface InfallingStarsProps {
   reducedMotion: boolean;
   pointerCurrentRef: React.MutableRefObject<{ x: number; y: number }>;
   scrollRef: React.MutableRefObject<number>;
+  pulseRef: React.MutableRefObject<number>;
 }
 
 export function InfallingStars({
   reducedMotion,
   pointerCurrentRef,
   scrollRef,
+  pulseRef,
 }: InfallingStarsProps) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const { size, viewport, invalidate } = useThree();
@@ -147,7 +149,8 @@ export function InfallingStars({
       const motionScale = reducedMotion ? 0 : 1;
       const time = elapsedTime * motionScale;
 
-      const camDist = (23.2 + scrollRef.current * 4.5) * portraitPullback;
+      const pulse = pulseRef.current * motionScale;
+      const camDist = (23.2 + scrollRef.current * 4.5 - pulse * 1.9) * portraitPullback;
       const yaw = -0.14 + pointerCurrentRef.current.x * 0.42 * motionScale + time * 0.014;
       const pitch = Math.min(
         Math.max(0.245 + pointerCurrentRef.current.y * 0.22 * motionScale + scrollRef.current * 0.08, 0.06),
@@ -171,9 +174,10 @@ export function InfallingStars({
         const o = orbits[i];
 
         if (advance) {
+          const speedBoost = 1.0 + pulse * 2.4;
           const rFactor = 1.8 / Math.max(o.radius, 1.2);
-          o.angle += o.speed * Math.pow(rFactor, 0.85) * delta * 0.36;
-          o.radius -= o.infallRate * (0.65 + rFactor * 0.45) * delta;
+          o.angle += o.speed * Math.pow(rFactor, 0.85) * delta * 0.36 * speedBoost;
+          o.radius -= o.infallRate * (0.65 + rFactor * 0.45) * delta * (1.0 + pulse * 1.8);
 
           if (o.radius <= INNER_RADIUS) {
             o.radius = OUTER_RADIUS - 0.18 * seeded(i, 11);
@@ -253,7 +257,7 @@ export function InfallingStars({
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     },
-    [orbits, pointerCurrentRef, reducedMotion, scrollRef, size.height, size.width, viewport.height, viewport.width],
+    [orbits, pointerCurrentRef, pulseRef, reducedMotion, scrollRef, size.height, size.width, viewport.height, viewport.width],
   );
 
   useEffect(() => {

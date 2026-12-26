@@ -24,6 +24,7 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
   uniform vec2 uResolution;
   uniform vec2 uMouse;
   uniform float uScroll;
+  uniform float uPulse;
   uniform float uCenterOffset;
   uniform float uReducedMotion;
 
@@ -211,9 +212,11 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
     float motionScale = mix(1.0, 0.0, uReducedMotion);
     float time = uTime * motionScale;
 
-    // Slightly pulled-back camera distance so the wider 3D tilted vortex breathes cleanly
+    // Slightly pulled-back camera distance so the wider 3D tilted vortex breathes cleanly;
+    // click-and-hold gravity pulse subtly draws the camera inward.
     float portraitPullback = max(1.0, 1.42 / max(aspect.x, 0.46));
-    float camDist = (23.2 + uScroll * 4.5) * portraitPullback;
+    float pulse = uPulse * motionScale;
+    float camDist = (23.2 + uScroll * 4.5 - pulse * 1.9) * portraitPullback;
     // Open 3D Interstellar/M87* tilt (~14° at rest) so the disk wraps around the sphere
     // as ONE continuous swirling vortex, never a flat line slicing it in two.
     // Moving cursor vertically orbits interactively from near-edge-on (~3°) to open vortex (~28°)!
@@ -269,16 +272,17 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
       vec3 prevPos = pos;
       float prevY = pos.y;
 
-      // Exact Schwarzschild null-geodesic term (single unified circular horizon)
+      // Exact Schwarzschild null-geodesic term (gravity pulse briefly tightens curvature)
+      float bendStrength = 1.5 + pulse * 0.22;
       float r2 = r * r;
       float r5 = max(r2 * r2 * r, 0.10);
-      vec3 a1 = -1.5 * RS * h2Init * pos / r5;
+      vec3 a1 = -bendStrength * RS * h2Init * pos / r5;
       vec3 dirMid = safeNormalize(dir + a1 * (hScale * 0.5), dir);
       vec3 posMid = pos + dirMid * (hScale * 0.5);
 
       float rm2 = dot(posMid, posMid);
       float rm5 = max(rm2 * rm2 * sqrt(rm2), 0.10);
-      vec3 aMid = -1.5 * RS * h2Init * posMid / rm5;
+      vec3 aMid = -bendStrength * RS * h2Init * posMid / rm5;
       dir = safeNormalize(dir + aMid * hScale, dir);
       pos += dirMid * hScale;
 
@@ -326,17 +330,22 @@ export const BLACK_HOLE_FRAGMENT_SHADER = /* glsl */ `
     float photonDist2 = abs(minR - RS * 1.62);
     float ring1 = exp(-photonDist1 * 30.0) * smoothstep(RS * 1.02, RS * 1.15, minR);
     float ring2 = exp(-photonDist2 * 14.0) * smoothstep(RS * 1.05, RS * 1.24, minR) * 0.48;
-    vec3 ringColor = vec3(1.14, 1.04, 0.92);
+    vec3 ringColor = mix(vec3(1.14, 1.04, 0.92), vec3(1.02, 0.62, 0.34), uScroll * 0.65);
     float lowerRingFade = mix(1.0, 1.0 - smoothstep(0.12, 0.30, pitch), 1.0 - smoothstep(-0.06, 0.02, uv.y));
     float ringMask = hitHorizon ? 0.0 : transmittance * lowerRingFade;
-    accum += ringColor * (ring1 * 1.68 + ring2) * ringMask;
+    accum += ringColor * (ring1 * (1.68 + pulse * 0.48) + ring2) * ringMask;
 
     // Warm golden optical bloom / gravitational corona wrapping cleanly around the sphere
-    float corona = exp(-max(minR - RS * 1.50, 0.0) * 1.55) * 0.22;
+    float corona = exp(-max(minR - RS * 1.50, 0.0) * 1.55) * (0.22 + pulse * 0.10);
     accum += vec3(0.96, 0.74, 0.46) * corona * (hitHorizon ? 0.0 : transmittance * lowerRingFade);
 
+    // #1 Scroll-reactive gravitational redshift & warp fade into pure #000000
+    float redshift = smoothstep(0.05, 0.95, uScroll);
+    accum = mix(accum, accum * vec3(1.12, 0.68, 0.42), redshift * 0.55);
+    accum *= 1.0 - smoothstep(0.18, 1.0, uScroll) * 0.58;
+
     // Subtle lift + ACES filmic tonemap (vivid luminous plasma rings, crisp #000000 shadow)
-    accum = max(accum * 1.28, 0.0);
+    accum = max(accum * (1.28 + pulse * 0.14), 0.0);
     accum = (accum * (2.51 * accum + 0.03)) / (accum * (2.43 * accum + 0.59) + 0.14);
     accum = clamp(accum, 0.0, 1.0);
 

@@ -23,6 +23,9 @@ interface BlackHolePlaneProps {
   pointerTargetRef: React.MutableRefObject<{ x: number; y: number }>;
   pointerCurrentRef: React.MutableRefObject<{ x: number; y: number }>;
   scrollRef: React.MutableRefObject<number>;
+  pulseTargetRef: React.MutableRefObject<number>;
+  pulseCurrentRef: React.MutableRefObject<number>;
+  readoutRef: React.RefObject<HTMLSpanElement | null>;
 }
 
 function BlackHolePlane({
@@ -30,8 +33,12 @@ function BlackHolePlane({
   pointerTargetRef,
   pointerCurrentRef,
   scrollRef,
+  pulseTargetRef,
+  pulseCurrentRef,
+  readoutRef,
 }: BlackHolePlaneProps) {
   const { size, gl, viewport, invalidate } = useThree();
+  const lastDegRef = useRef(-1);
 
   const geometry = useMemo(() => new THREE.PlaneGeometry(2, 2), []);
 
@@ -48,6 +55,7 @@ function BlackHolePlane({
           uResolution: { value: new THREE.Vector2(1, 1) },
           uMouse: { value: new THREE.Vector2(0, 0) },
           uScroll: { value: 0 },
+          uPulse: { value: 0 },
           uCenterOffset: { value: 0.16 },
           uReducedMotion: { value: 0 },
         },
@@ -106,12 +114,29 @@ function BlackHolePlane({
       const current = pointerCurrentRef.current;
       current.x += (target.x - current.x) * lerp;
       current.y += (target.y - current.y) * lerp;
+
+      const pulseLerp = 1 - Math.exp(-clampedDelta * 4.5);
+      pulseCurrentRef.current += (pulseTargetRef.current - pulseCurrentRef.current) * pulseLerp;
+
       material.uniforms.uTime.value = state.clock.elapsedTime;
       material.uniforms.uMouse.value.set(current.x, current.y);
+      material.uniforms.uPulse.value = pulseCurrentRef.current;
       material.uniforms.uScroll.value +=
         (scrollRef.current - material.uniforms.uScroll.value) * lerp;
+
+      // Live orbital inclination readout updated directly via DOM ref (zero React re-renders)
+      const pitchRad = Math.min(
+        Math.max(0.245 + current.y * 0.22 + material.uniforms.uScroll.value * 0.08, 0.06),
+        0.52,
+      );
+      const degTenths = Math.round((pitchRad * 180) / Math.PI * 10);
+      if (readoutRef.current && degTenths !== lastDegRef.current) {
+        lastDegRef.current = degTenths;
+        readoutRef.current.textContent = `incl. ${(degTenths / 10).toFixed(1)}°`;
+      }
     } else {
       material.uniforms.uScroll.value = scrollRef.current;
+      material.uniforms.uPulse.value = 0;
     }
   });
 
@@ -296,6 +321,9 @@ export default function BlackHoleHero({ onUnavailable }: BlackHoleHeroProps) {
   const pointerTargetRef = useRef({ x: 0, y: 0 });
   const pointerCurrentRef = useRef({ x: 0, y: 0 });
   const scrollRef = useRef(0);
+  const pulseTargetRef = useRef(0);
+  const pulseCurrentRef = useRef(0);
+  const readoutRef = useRef<HTMLSpanElement | null>(null);
   const cleanupContextListenersRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -334,13 +362,33 @@ export default function BlackHoleHero({ onUnavailable }: BlackHoleHeroProps) {
       }
     };
 
+    const onPointerDown = (event: PointerEvent) => {
+      // Only trigger gravity pulse from hero area (don't steal clicks from buttons/links)
+      const target = event.target as HTMLElement | null;
+      if (target && target.closest('a, button, header')) return;
+      pulseTargetRef.current = 1;
+    };
+
+    const onPointerUp = () => {
+      pulseTargetRef.current = 0;
+    };
+
     window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('pointerup', onPointerUp, { passive: true });
+    window.addEventListener('pointercancel', onPointerUp, { passive: true });
+    window.addEventListener('blur', onPointerUp, { passive: true });
     document.addEventListener('mouseout', onMouseOut, { passive: true });
     return () => {
       window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+      window.removeEventListener('blur', onPointerUp);
       document.removeEventListener('mouseout', onMouseOut);
       pointerTargetRef.current.x = 0;
       pointerTargetRef.current.y = 0;
+      pulseTargetRef.current = 0;
     };
   }, []);
 
@@ -412,16 +460,31 @@ export default function BlackHoleHero({ onUnavailable }: BlackHoleHeroProps) {
               pointerTargetRef={pointerTargetRef}
               pointerCurrentRef={pointerCurrentRef}
               scrollRef={scrollRef}
+              pulseTargetRef={pulseTargetRef}
+              pulseCurrentRef={pulseCurrentRef}
+              readoutRef={readoutRef}
             />
             <InfallingStars
               reducedMotion={reducedMotion}
               pointerCurrentRef={pointerCurrentRef}
               scrollRef={scrollRef}
+              pulseRef={pulseCurrentRef}
             />
           </Canvas>
         </div>
 
         {contextLost && <HorizonFallback />}
+
+        {/* #5 Minimal live inclination readout (pure DOM ref, zero React re-renders) */}
+        {!contextLost && (
+          <span
+            ref={readoutRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute right-5 bottom-12 z-10 hidden font-mono text-[11px] tabular-nums text-[#9CA3AF]/80 sm:right-8 [@media(hover:hover)_and_(pointer:fine)_and_(prefers-reduced-motion:no-preference)]:block"
+          >
+            incl. 14.0°
+          </span>
+        )}
 
         {/* Subtle bottom dissolve so WebGL horizon merges seamlessly into #000000 */}
         <div
